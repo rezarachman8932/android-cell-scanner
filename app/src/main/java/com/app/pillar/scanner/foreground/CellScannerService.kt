@@ -1,0 +1,173 @@
+package com.app.pillar.scanner.foreground
+
+import android.app.ActivityManager
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.IBinder
+import androidx.annotation.RequiresApi
+import com.app.pillar.domain.model.CellScanResult
+import com.app.pillar.scanner.CellScanner
+import com.google.android.gms.maps.model.LatLng
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collectLatest
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+import java.io.File
+
+class CellScannerService : Service(), KoinComponent {
+
+    companion object {
+        const val ACTION_START = "com.app.pillar.scanner.foreground.ACTION_START"
+        const val ACTION_STOP = "com.app.pillar.scanner.foreground.ACTION_STOP"
+        const val EXTRA_ROTATE_MS = "extra_rotate_ms"
+
+        fun isRunning(context: Context): Boolean {
+            val mgr = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            return mgr.getRunningServices(Int.MAX_VALUE).any {
+                it.service.className == CellScannerService::class.java.name
+            }
+        }
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // Injected components
+    private val cellScanner: CellScanner by inject()
+    private val locationProvider: LocationProvider by inject()
+    private val deviceInfoCollector: DeviceInfoCollector by inject()
+    private val uploadScheduler: UploadScheduler by inject()
+
+    // Session-related
+    private var sessionId: String = ""
+    private var rotateMs: Long = 5 * 60 * 1000L // default: 5 minutes
+    private var isRunning = false
+
+    // Runtime-created component
+    private var csvWriterManager: CsvWriterManager? = null
+
+    // Cached last towers
+    private val _lastTowers = mutableListOf<CellScanResult>()
+
+    override fun onCreate() {
+        super.onCreate()
+
+        NotificationHelper.createChannel(this)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_START -> {
+                if (!isRunning) {
+                    if (intent.hasExtra(EXTRA_ROTATE_MS)) {
+                        rotateMs = intent.getLongExtra(EXTRA_ROTATE_MS, rotateMs)
+                    }
+                    startSession()
+                }
+            }
+            ACTION_STOP -> stopSession()
+        }
+
+        return START_STICKY
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun startSession() {
+        isRunning = true
+        sessionId = System.currentTimeMillis().toString()
+
+        // build new writer for this session
+        csvWriterManager = CsvWriterManager(
+            context = applicationContext,
+            sessionId = sessionId,
+            rotateIntervalMs = rotateMs
+        ).apply {
+            onFileClosed = { file -> uploadScheduler.scheduleUpload(sessionId, file) }
+        }
+
+        // start foreground notification
+        startForeground(
+            NotificationHelper.NOTIFICATION_ID,
+            NotificationHelper.buildForegroundNotification(this, sessionId, true)
+        )
+
+        val deviceInfo = deviceInfoCollector.collect()
+
+        // launch scanning + location flows
+        scope.launch {
+            var latestLocation: LatLng? = null
+            var latestAccuracy: Float? = null
+
+            val locJob = launch {
+                locationProvider.locationFlow(1000L).collect { loc ->
+                    latestLocation = LatLng(loc.latitude, loc.longitude)
+                    latestAccuracy = loc.accuracy
+                }
+            }
+
+            val scanJob = launch {
+                cellScanner.scanFlow().collectLatest { towers ->
+                    val now = System.currentTimeMillis()
+                    towers.forEach { ct ->
+                        val result = CellScanResult(
+                            sessionId = sessionId,
+                            timestampMillis = now,
+                            deviceInfo = deviceInfo,
+                            cell = ct,
+                            location = latestLocation,
+                            locationAccuracyMeters = latestAccuracy
+                        )
+
+                        csvWriterManager?.writeRecord(result)
+
+                        synchronized(_lastTowers) {
+                            _lastTowers.add(0, result)
+                            if (_lastTowers.size > 1000) _lastTowers.removeAt(_lastTowers.size - 1)
+                        }
+
+                        // TODO: broadcast or update shared repository
+                    }
+                }
+            }
+
+            joinAll(locJob, scanJob)
+        }
+    }
+
+    private fun stopSession() {
+        if (!isRunning) return
+        isRunning = false
+
+        scope.launch {
+            try {
+                // finalize CSV and schedule upload
+                val closedFile: File? = csvWriterManager?.closeAndReturnCurrent()
+                if (closedFile != null) {
+                    uploadScheduler.scheduleUpload(sessionId, closedFile)
+                }
+
+                uploadScheduler.cancelUploadsForSession(sessionId)
+                csvWriterManager?.shutdown()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                scope.cancel()
+                stopForeground(true)
+                stopSelf()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        try {
+            csvWriterManager?.shutdown()
+            uploadScheduler.cancelUploadsForSession(sessionId)
+        } catch (_: Exception) {}
+        scope.cancel()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+}
