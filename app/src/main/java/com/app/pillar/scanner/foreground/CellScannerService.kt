@@ -51,6 +51,10 @@ class CellScannerService : Service(), KoinComponent {
     // Cached last towers
     private val _lastTowers = mutableListOf<CellScanResult>()
 
+    // Reference to the scan job so we can cancel it directly
+    private var scanJob: Job? = null
+    private var locJob: Job? = null
+
     override fun onCreate() {
         super.onCreate()
 
@@ -112,7 +116,7 @@ class CellScannerService : Service(), KoinComponent {
             var latestLocation: LatLng? = null
             var latestAccuracy: Float? = null
 
-            val locJob = launch {
+            locJob = launch {
                 locationProvider.locationFlow(1000L).collect { loc ->
                     latestLocation = LatLng(loc.latitude, loc.longitude)
                     latestAccuracy = loc.accuracy
@@ -122,7 +126,7 @@ class CellScannerService : Service(), KoinComponent {
             Log.i(packageName, "Start scanning latest location >>> $latestLocation")
             Log.i(packageName, "Start scanning latest accuracy >>> $latestAccuracy")
 
-            val scanJob = launch {
+            scanJob = launch {
                 Log.i(packageName, "Start scanning scan job launch...")
                 cellScanner.scanFlow(1000L).collect { towers ->
                     val now = System.currentTimeMillis()
@@ -153,7 +157,7 @@ class CellScannerService : Service(), KoinComponent {
                 }
             }
 
-            joinAll(locJob, scanJob)
+            locJob?.let { lj -> scanJob?.let { sj -> joinAll(lj, sj) } }
         }
     }
 
@@ -163,6 +167,9 @@ class CellScannerService : Service(), KoinComponent {
 
         scope.launch {
             try {
+                scanJob?.cancelAndJoin()
+                locJob?.cancelAndJoin()
+
                 // finalize CSV and schedule upload
                 val closedFile: File? = csvWriterManager?.closeAndReturnCurrent()
                 if (closedFile != null) {
@@ -174,7 +181,6 @@ class CellScannerService : Service(), KoinComponent {
             } catch (e: Exception) {
                 e.printStackTrace()
             } finally {
-                scope.cancel()
                 stopForeground(true)
                 stopSelf()
             }
