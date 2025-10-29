@@ -50,7 +50,7 @@ class CsvWriterManager(
             try {
                 Log.i(context.packageName, "Start scanning open new file interval >>> $rotateIntervalMs")
 
-                val dir = File(context.filesDir, "scan").apply {
+                val dir = File(context.filesDir, "scans").apply {
                     if (!exists()) mkdirs()
                 }
                 val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
