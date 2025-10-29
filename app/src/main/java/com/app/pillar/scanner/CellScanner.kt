@@ -12,13 +12,15 @@ import android.telephony.CellInfoWcdma
 import android.telephony.CellSignalStrengthNr
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
+import android.util.Log
 import androidx.annotation.RequiresApi
 import com.app.pillar.domain.model.CellTowerInfo
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 @SuppressLint("MissingPermission")
 class CellScanner(private val context: Context) {
@@ -30,44 +32,61 @@ class CellScanner(private val context: Context) {
      * If TelephonyCallback is supported (API 31+), we listen directly.
      * Otherwise, we poll manually using getAllCellInfo().
      */
-    @RequiresApi(Build.VERSION_CODES.O)
-    fun scanFlow(pollIntervalMs: Long = 3000L): Flow<List<CellTowerInfo>> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // For Android 12+
-            callbackFlow {
-                val cb = object : TelephonyCallback(), TelephonyCallback.CellInfoListener {
-                    override fun onCellInfoChanged(cellInfo: List<CellInfo?>) {
-                        val list = cellInfo.mapNotNull { toCellTower(it) }
-                        trySend(list)
-                    }
-                }
+    @RequiresApi(Build.VERSION_CODES.S)
+    @SuppressLint("MissingPermission")
+    fun scanFlow(pollIntervalMs: Long = 1000L): Flow<List<CellTowerInfo>> = callbackFlow {
+        val cb = object : TelephonyCallback(), TelephonyCallback.CellInfoListener {
+            override fun onCellInfoChanged(cellInfo: List<CellInfo?>) {
+                val list = cellInfo.mapNotNull { toCellTower(it) }
 
                 try {
-                    tm.registerTelephonyCallback(context.mainExecutor, cb)
-                } catch (e: Exception) {
-                    e.printStackTrace()
+                    trySend(list).isSuccess // best-effort
+                } catch (_: Exception) {}
+
+                Log.i(context.packageName, "scanFlow: onCellInfoChanged emitted ${list.size}")
+            }
+        }
+
+        try {
+            tm.registerTelephonyCallback(context.mainExecutor, cb)
+            Log.i(context.packageName, "scanFlow: registered TelephonyCallback")
+        } catch (e: SecurityException) {
+            Log.e(context.packageName, "scanFlow: missing telephony permission: ${e.message}")
+        } catch (e: Exception) {
+            Log.w(context.packageName, "scanFlow: registerTelephonyCallback failed: ${e.message}")
+        }
+
+        val pollJob = launch {
+            while (isActive) {
+                val list = try {
+                    tm.allCellInfo?.mapNotNull { toCellTower(it) } ?: emptyList()
+                } catch (se: SecurityException) {
+                    Log.e(context.packageName, "scanFlow poll: missing permission: ${se.message}")
+                    emptyList()
+                } catch (t: Throwable) {
+                    Log.w(context.packageName, "scanFlow poll: error reading cell info", t)
+                    emptyList()
                 }
 
-                awaitClose {
+                if (list.isNotEmpty()) {
                     try {
-                        tm.unregisterTelephonyCallback(cb)
-                    } catch (_: Exception) { }
+                        trySend(list).isSuccess
+                    } catch (_: Exception) {}
+                } else {
+                    //TODO
+                    // still send empty list if we want CSV to contain rows even when empty
+                    // trySend(emptyList())
                 }
-            }
-        } else {
-            // For Android < 12 (polling fallback)
-            flow {
-                while (true) {
-                    val cells = try {
-                        tm.allCellInfo?.mapNotNull { toCellTower(it) } ?: emptyList()
-                    } catch (e: Exception) {
-                        emptyList()
-                    }
+                Log.d(context.packageName, "scanFlow: polled ${list.size} towers")
 
-                    emit(cells)
-                    delay(pollIntervalMs)
-                }
+                delay(pollIntervalMs)
             }
+        }
+
+        awaitClose {
+            try { pollJob.cancel() } catch (_: Exception) {}
+            try { tm.unregisterTelephonyCallback(cb) } catch (_: Exception) {}
+            Log.i(context.packageName, "scanFlow: closed")
         }
     }
 

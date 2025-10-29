@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.annotation.RequiresApi
 import com.app.pillar.domain.model.CellScanResult
 import com.app.pillar.scanner.CellScanner
@@ -41,7 +42,7 @@ class CellScannerService : Service(), KoinComponent {
 
     // Session-related
     private var sessionId: String = ""
-    private var rotateMs: Long = 5 * 60 * 1000L // default: 5 minutes
+    private var rotateMs: Long = 1 * 60 * 1000L // default: 1 minute
     private var isRunning = false
 
     // Runtime-created component
@@ -56,13 +57,14 @@ class CellScannerService : Service(), KoinComponent {
         NotificationHelper.createChannel(this)
     }
 
-    @RequiresApi(Build.VERSION_CODES.O)
+    @RequiresApi(Build.VERSION_CODES.S)
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
                 if (!isRunning) {
                     if (intent.hasExtra(EXTRA_ROTATE_MS)) {
                         rotateMs = intent.getLongExtra(EXTRA_ROTATE_MS, rotateMs)
+                        Log.i(packageName, "Get rotate parameter >>> $rotateMs")
                     }
                     startSession()
                 }
@@ -73,10 +75,13 @@ class CellScannerService : Service(), KoinComponent {
         return START_STICKY
     }
 
-    @RequiresApi(Build.VERSION_CODES.O)
+    @RequiresApi(Build.VERSION_CODES.S)
     private fun startSession() {
         isRunning = true
         sessionId = System.currentTimeMillis().toString()
+
+        Log.i(packageName, "Start scanning session with sessionId >>> $sessionId")
+        Log.i(packageName, "Start scanning session with flag >>> $isRunning")
 
         // build new writer for this session
         csvWriterManager = CsvWriterManager(
@@ -84,7 +89,10 @@ class CellScannerService : Service(), KoinComponent {
             sessionId = sessionId,
             rotateIntervalMs = rotateMs
         ).apply {
-            onFileClosed = { file -> uploadScheduler.scheduleUpload(sessionId, file) }
+            onFileClosed = { file ->
+                //TODO
+                // uploadScheduler.scheduleUpload(sessionId, file)
+            }
         }
 
         // start foreground notification
@@ -93,10 +101,14 @@ class CellScannerService : Service(), KoinComponent {
             NotificationHelper.buildForegroundNotification(this, sessionId, true)
         )
 
+        Log.i(packageName, "Start scanning just created a notification...")
+
         val deviceInfo = deviceInfoCollector.collect()
 
+        Log.i(packageName, "Start scanning device info >>> ${deviceInfo.toString()}")
+
         // launch scanning + location flows
-        scope.launch {
+        scope.launch(SupervisorJob() + Dispatchers.IO) {
             var latestLocation: LatLng? = null
             var latestAccuracy: Float? = null
 
@@ -107,9 +119,14 @@ class CellScannerService : Service(), KoinComponent {
                 }
             }
 
+            Log.i(packageName, "Start scanning latest location >>> $latestLocation")
+            Log.i(packageName, "Start scanning latest accuracy >>> $latestAccuracy")
+
             val scanJob = launch {
-                cellScanner.scanFlow().collectLatest { towers ->
+                Log.i(packageName, "Start scanning scan job launch...")
+                cellScanner.scanFlow(1000L).collect { towers ->
                     val now = System.currentTimeMillis()
+                    Log.i(packageName, "Start scanning scan towers...")
                     towers.forEach { ct ->
                         val result = CellScanResult(
                             sessionId = sessionId,
@@ -120,12 +137,16 @@ class CellScannerService : Service(), KoinComponent {
                             locationAccuracyMeters = latestAccuracy
                         )
 
+                        Log.i(packageName, "Start scanning scanned tower RSRP >>> ${result.cell.rsrp}")
+
                         csvWriterManager?.writeRecord(result)
 
                         synchronized(_lastTowers) {
                             _lastTowers.add(0, result)
                             if (_lastTowers.size > 1000) _lastTowers.removeAt(_lastTowers.size - 1)
                         }
+
+                        Log.i(packageName, "Start scanning after synchronized...")
 
                         // TODO: broadcast or update shared repository
                     }

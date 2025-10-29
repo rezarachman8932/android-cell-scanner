@@ -2,7 +2,10 @@ package com.app.pillar.scanner.foreground
 
 import android.content.Context
 import android.os.Build
+import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
+import com.app.pillar.R
 import com.app.pillar.domain.model.CellScanResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,11 +48,17 @@ class CsvWriterManager(
     private fun openNewFile() {
         lock.withLock {
             try {
-                val dir = context.getExternalFilesDir("scans") ?: context.filesDir
-                if (!dir.exists()) dir.mkdirs()
+                Log.i(context.packageName, "Start scanning open new file interval >>> $rotateIntervalMs")
+
+                val dir = File(context.filesDir, "scan").apply {
+                    if (!exists()) mkdirs()
+                }
                 val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
                 val name = "scan_${sessionId}_part${partIndex}_$ts.csv"
                 val f = File(dir, name)
+
+                Log.i(context.packageName, "Start scanning open new file name >>> $name + ${System.currentTimeMillis()}")
+                Log.i(context.packageName, "Start scanning open new file directory >>> $dir")
 
                 writer?.flush()
                 writer?.close()
@@ -96,6 +105,8 @@ class CsvWriterManager(
 
     @RequiresApi(Build.VERSION_CODES.O)
     fun writeRecord(r: CellScanResult) {
+        Log.i(context.packageName, "Start scanning write record bandwidth >>> ${r.cell.bandwidth}")
+
         lock.withLock {
             try {
                 val row = buildRow(r)
@@ -104,6 +115,8 @@ class CsvWriterManager(
                     newLine()
                     flush()
                 }
+
+                Log.i(context.packageName, "Scan Result >>> $row")
             } catch (t: Throwable) {
                 t.printStackTrace()
             }
@@ -168,17 +181,25 @@ class CsvWriterManager(
             writer?.close()
             writer = null
             currentFile = null
+
             // notify closed file if exist
             if (closed != null && closed.exists()) {
                 onFileClosed?.invoke(closed)
             }
+
+            // short pause to ensure filesystem flushed on some OEMs
+            Thread.sleep(50)
+
             // open a new one
             openNewFile()
+
             return closed
         } catch (t: Throwable) {
             t.printStackTrace()
+
             // still try to open new writer
             openNewFile()
+
             return null
         }
     }
