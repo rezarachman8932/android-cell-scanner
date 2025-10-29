@@ -63,7 +63,6 @@ dependencies {
     // Koin
     implementation(libs.koin.android)
     implementation(libs.koin.core)
-    implementation(libs.koin.androidx.viewmodel)
     implementation("io.insert-koin:koin-androidx-workmanager:4.1.1")
 
     // Coroutines
