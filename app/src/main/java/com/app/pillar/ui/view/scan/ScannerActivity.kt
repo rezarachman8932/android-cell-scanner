@@ -1,10 +1,14 @@
 package com.app.pillar.ui.view.scan
 
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.util.Log
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.app.pillar.databinding.ActivityScannerBinding
-import org.koin.androidx.viewmodel.ext.android.viewModel
 import com.app.pillar.R
+import com.app.pillar.databinding.ActivityScannerBinding
+import com.app.pillar.helper.PermissionHelper
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class ScannerActivity : AppCompatActivity() {
 
@@ -16,6 +20,8 @@ class ScannerActivity : AppCompatActivity() {
 
         binding = ActivityScannerBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        checkPermission()
     }
 
     override fun onResume() {
@@ -29,6 +35,31 @@ class ScannerActivity : AppCompatActivity() {
 
         // Handle button click
         setupListeners()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+
+        if (requestCode == 1001 && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
+            Log.i(packageName, getString(R.string.warning_location_permission_granted))
+        } else {
+            Toast.makeText(
+                this,
+                getString(R.string.warning_location_permission_required),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun checkPermission() {
+        if (!PermissionHelper.hasLocationPermissions(this)) {
+            PermissionHelper.requestLocationPermissions(this, 1001)
+            return
+        }
     }
 
     private fun checkScanningStatus() {

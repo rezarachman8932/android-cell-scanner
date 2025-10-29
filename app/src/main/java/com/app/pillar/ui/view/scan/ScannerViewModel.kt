@@ -18,7 +18,7 @@ class ScannerViewModel(
     private val _isScanning = MutableLiveData(false)
     val isScanning: LiveData<Boolean> get() = _isScanning
 
-    fun startScanning(context: Context, rotateMs: Long = 1 * 60 * 1000L) {
+    fun startScanning(context: Context, rotateMs: Long = 15_000L) {
         viewModelScope.launch {
             try {
                 startScanningUseCase(context, rotateMs)
