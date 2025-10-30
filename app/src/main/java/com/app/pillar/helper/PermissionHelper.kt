@@ -34,4 +34,17 @@ object PermissionHelper {
         ActivityCompat.requestPermissions(activity, locationPermissions, requestCode)
     }
 
+    //TODO
+    // Need to check for better handling
+    fun readyToScan(results: IntArray): Boolean {
+        results
+            .filterIndexed { index, _ -> index !in listOf(4, 7, 8) }
+            .forEach { item ->
+                if (item != PackageManager.PERMISSION_GRANTED) {
+                    return false
+                }
+            }
+        return true
+    }
+
 }

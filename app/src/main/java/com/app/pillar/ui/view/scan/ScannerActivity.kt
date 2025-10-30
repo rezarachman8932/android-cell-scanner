@@ -1,8 +1,6 @@
 package com.app.pillar.ui.view.scan
 
-import android.content.pm.PackageManager
 import android.os.Bundle
-import android.util.Log
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.app.pillar.R
@@ -14,6 +12,10 @@ class ScannerActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityScannerBinding
     private val viewModel: ScannerViewModel by viewModel()
+
+    companion object {
+        const val REQUEST_CODE = 1001
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,12 +46,11 @@ class ScannerActivity : AppCompatActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
 
-        if (requestCode == 1001 && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
-            Log.i(packageName, getString(R.string.warning_location_permission_granted))
-        } else {
+        val granted = requestCode == REQUEST_CODE && PermissionHelper.readyToScan(grantResults)
+        if (!granted) {
             Toast.makeText(
                 this,
-                getString(R.string.warning_location_permission_required),
+                getString(R.string.warning_some_permissions_required),
                 Toast.LENGTH_SHORT
             ).show()
         }
