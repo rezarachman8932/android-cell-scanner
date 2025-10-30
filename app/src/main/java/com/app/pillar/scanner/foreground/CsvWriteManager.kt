@@ -2,10 +2,9 @@ package com.app.pillar.scanner.foreground
 
 import android.content.Context
 import android.os.Build
+import android.os.Environment
 import android.util.Log
 import androidx.annotation.RequiresApi
-import androidx.core.content.ContextCompat
-import com.app.pillar.R
 import com.app.pillar.domain.model.CellScanResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,9 +49,10 @@ class CsvWriterManager(
             try {
                 Log.i(context.packageName, "Start scanning open new file interval >>> $rotateIntervalMs")
 
-                val dir = File(context.filesDir, "scans").apply {
+                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "scans").apply {
                     if (!exists()) mkdirs()
                 }
+
                 val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
                 val name = "scan_${sessionId}_part${partIndex}_$ts.csv"
                 val f = File(dir, name)
