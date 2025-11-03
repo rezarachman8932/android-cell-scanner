@@ -1,25 +1,26 @@
 package com.app.pillar.scanner.collector
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
+import android.provider.Settings.Secure
 import android.telephony.TelephonyManager
+import android.util.Log
 import androidx.annotation.RequiresApi
-import androidx.annotation.RequiresPermission
 import com.app.pillar.domain.model.DeviceInfo
 
 class DeviceInfoCollector(private val context: Context) {
 
-    @RequiresPermission("android.permission.READ_PRIVILEGED_PHONE_STATE")
+    @SuppressLint("HardwareIds")
     @RequiresApi(Build.VERSION_CODES.O)
     fun collect(): DeviceInfo {
         val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
 
         val deviceModel = Build.MODEL ?: "-"
         val deviceId = try {
-            tm?.imei ?: tm?.getMeid() ?: tm?.deviceId ?: "-"
-        } catch (e: SecurityException) {
-            "-" // no READ_PHONE_STATE permission
+            Secure.getString(context.contentResolver, Secure.ANDROID_ID) ?: "-"
         } catch (t: Throwable) {
+            Log.e(context.packageName, "Error getting device ID: ${t.message}")
             "-"
         }
 
