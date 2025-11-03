@@ -28,7 +28,6 @@ class NetworkInfoCollector(private val context: Context) {
         var isDataSlot: Boolean? = null
         var networkType: String? = null
         var wifiConnected: Boolean? = null
-        var signalLevel: Int? = null
 
         try {
             val subId = SubscriptionManager.getDefaultDataSubscriptionId()
@@ -59,9 +58,6 @@ class NetworkInfoCollector(private val context: Context) {
                 cm.getNetworkCapabilities(network)
                     ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
             } ?: false
-
-            // If you later maintain signal levels from CellInfo-based callbacks, you can map here
-            signalLevel = null // placeholder; filled from your Telephony callback later
         } catch (t: Throwable) {
             Log.e(context.packageName, "NetworkInfoCollector error: ${t.message}")
         }
@@ -74,7 +70,7 @@ class NetworkInfoCollector(private val context: Context) {
             isDataSlot = isDataSlot,
             networkType = networkType,
             wifiConnected = wifiConnected,
-            signalLevel = signalLevel
+            signalLevel = null
         )
     }
 
