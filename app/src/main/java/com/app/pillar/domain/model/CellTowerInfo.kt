@@ -14,6 +14,9 @@ data class CellTowerInfo(
     val sinr: Int?,
     val rssi: Int?,
     val bandwidth: Int?,
-    val operator: String?
+    val operator: String?,
+    val bsic: Int?,
+    val psc: Int?,
+    val cqi: Int?
 )
 

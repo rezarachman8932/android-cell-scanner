@@ -6,6 +6,8 @@ import android.os.Environment
 import android.util.Log
 import androidx.annotation.RequiresApi
 import com.app.pillar.domain.model.CellScanResult
+import com.app.pillar.domain.model.WcdmaInfo
+import com.app.pillar.helper.CsvHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,74 +46,15 @@ class CsvWriterManager(
         if (rotateIntervalMs > 0) startRotationLoop()
     }
 
-    private fun openNewFile() {
-        lock.withLock {
-            try {
-                Log.i(context.packageName, "Start scanning open new file interval >>> $rotateIntervalMs")
-
-                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "scans").apply {
-                    if (!exists()) mkdirs()
-                }
-
-                val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                val name = "scan_${sessionId}_part${partIndex}_$ts.csv"
-                val f = File(dir, name)
-
-                Log.i(context.packageName, "Start scanning open new file name >>> $name + ${System.currentTimeMillis()}")
-                Log.i(context.packageName, "Start scanning open new file directory >>> $dir")
-
-                writer?.flush()
-                writer?.close()
-                writer = BufferedWriter(FileWriter(f, true))
-                currentFile = f
-                writer?.write(csvHeader())
-                writer?.newLine()
-                writer?.flush()
-                partIndex++
-            } catch (t: Throwable) {
-                t.printStackTrace()
-            }
-        }
-    }
-
-    private fun csvHeader(): String {
-        return listOf(
-            "session_id",
-            "row_ts_iso",
-            "brand",
-            "model",
-            "manufacturer",
-            "os_version",
-            "sdk_int",
-            "type",
-            "is_serving",
-            "mcc",
-            "mnc",
-            "cid",
-            "pci",
-            "tac",
-            "earfcn",
-            "rsrp",
-            "rsrq",
-            "sinr",
-            "rssi",
-            "bandwidth",
-            "operator",
-            "latitude",
-            "longitude",
-            "accuracy_m"
-        ).joinToString(",")
-    }
-
+    //TODO
+    // should we put @Synchronized here?
     @RequiresApi(Build.VERSION_CODES.O)
     fun writeRecord(r: CellScanResult) {
-        Log.i(context.packageName, "Start scanning write record bandwidth >>> ${r.cell.bandwidth}")
-
         lock.withLock {
             try {
-                val row = buildRow(r)
+                val row = r.toCsvRow()
                 writer?.apply {
-                    write(row)
+                    write(row.joinToString(","))
                     newLine()
                     flush()
                 }
@@ -119,57 +62,6 @@ class CsvWriterManager(
                 Log.i(context.packageName, "Scan Result >>> $row")
             } catch (t: Throwable) {
                 t.printStackTrace()
-            }
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.O)
-    private fun buildRow(r: CellScanResult): String {
-        val iso = java.time.Instant.ofEpochMilli(r.timestampMillis).toString()
-        val d = r.deviceInfo
-        val c = r.cell
-        val lat = r.location?.latitude?.toString() ?: ""
-        val lon = r.location?.longitude?.toString() ?: ""
-        val acc = r.locationAccuracyMeters?.toString() ?: ""
-        return listOf(
-            r.sessionId,
-            iso,
-            escape(d.brand),
-            escape(d.model),
-            escape(d.manufacturer),
-            escape(d.osVersion),
-            d.sdkInt.toString(),
-            escape(c.type),
-            c.isServing.toString(),
-            c.mcc?.toString() ?: "",
-            c.mnc?.toString() ?: "",
-            c.cid?.toString() ?: "",
-            c.pci?.toString() ?: "",
-            c.tac?.toString() ?: "",
-            c.earfcn?.toString() ?: "",
-            c.rsrp?.toString() ?: "",
-            c.rsrq?.toString() ?: "",
-            c.sinr?.toString() ?: "",
-            c.rssi?.toString() ?: "",
-            c.bandwidth?.toString() ?: "",
-            escape(c.operator),
-            lat,
-            lon,
-            acc
-        ).joinToString(",")
-    }
-
-    private fun escape(s: String?): String {
-        if (s == null) return ""
-        return s.replace(",", " ").replace("\n", " ").replace("\r", " ")
-    }
-
-    private fun startRotationLoop() {
-        scope.launch {
-            while (isActive) {
-                delay(rotateIntervalMs)
-                if (!isActive) break
-                rotateFile()
             }
         }
     }
@@ -224,5 +116,194 @@ class CsvWriterManager(
     fun shutdown() {
         scope.coroutineContext.cancel()
         closeAndReturnCurrent()
+    }
+
+    private fun openNewFile() {
+        lock.withLock {
+            try {
+                Log.i(context.packageName, "Start scanning open new file interval >>> $rotateIntervalMs")
+
+                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "scans").apply {
+                    if (!exists()) mkdirs()
+                }
+
+                val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                val name = "scan_${sessionId}_part${partIndex}_$ts.csv"
+                val f = File(dir, name)
+
+                Log.i(context.packageName, "Start scanning open new file name >>> $name + ${System.currentTimeMillis()}")
+                Log.i(context.packageName, "Start scanning open new file directory >>> $dir")
+
+                writer?.flush()
+                writer?.close()
+                writer = BufferedWriter(FileWriter(f, true))
+
+                currentFile = f
+
+                // write header on new file
+                writer?.apply {
+                    write(CsvHelper.getHeaders().joinToString(","))
+                    newLine()
+                    flush()
+                }
+
+                partIndex++
+            } catch (t: Throwable) {
+                t.printStackTrace()
+            }
+        }
+    }
+
+    private fun startRotationLoop() {
+        scope.launch {
+            while (isActive) {
+                delay(rotateIntervalMs)
+                if (!isActive) break
+                rotateFile()
+            }
+        }
+    }
+
+    private fun Any?.fmt(): String {
+        return when (this) {
+            null -> "-"
+            is String -> if (this.isEmpty()) "-" else this.replace(",", " ")
+            is Double -> this.toString()
+            is Float -> this.toString()
+            is Long -> this.toString()
+            is Int -> this.toString()
+            is Boolean -> this.toString()
+            else -> this.toString()
+        }
+    }
+
+    private fun CellScanResult.toCsvRow(): List<String> {
+        val row = mutableListOf<String>()
+
+        // TIME
+        row.add(this.timestampMillis.toString())
+
+        // LOCATION
+        row.add(location.latitude.fmt())
+        row.add(location.longitude.fmt())
+        row.add(location.speedMs.fmt())
+        row.add(location.altitudeM.fmt())
+        row.add(location.accuracyM.fmt())
+        row.add(location.isOutdoor.fmt())
+        row.add(location.xPos) // already "-" default
+        row.add(location.yPos)
+
+        // APP / EVENT
+        row.add(app.event)
+        row.add(app.eventId)
+        row.add(app.taskType)
+        row.add(app.appDownMbps.fmt())
+        row.add(app.appUpMbps.fmt())
+        row.add(app.pingDelayMs.fmt())
+
+        // NETWORK
+        row.add(network.mcc.fmt())
+        row.add(network.mnc.fmt())
+        row.add(network.operatorName.fmt())
+        row.add(network.slotId.fmt())
+        row.add(network.isDataSlot.fmt())
+        row.add(network.networkType.fmt())
+        row.add(network.wifiConnected.fmt())
+        row.add(network.signalLevel.fmt())
+
+        // LTE primary
+        row.add(lte.tac.fmt())
+        row.add(lte.pci.fmt())
+        row.add(lte.eci.fmt())
+        row.add(lte.enodeb.fmt())
+        row.add(lte.ecellid.fmt())
+        row.add(lte.earfcn.fmt())
+        row.add(lte.lteBand.fmt())
+        row.add(lte.rsrp.fmt())
+        row.add(lte.rsrq.fmt())
+        row.add(lte.sinr.fmt())
+        row.add(lte.cqi.fmt())
+        row.add(lte.nci.fmt())
+
+        // NR primary
+        row.add(nr.gnodeb.fmt())
+        row.add(nr.gcellid.fmt())
+        row.add(nr.nrTac.fmt())
+        row.add(nr.nrArfcn.fmt())
+        row.add(nr.nrBand.fmt())
+        row.add(nr.nrPci.fmt())
+        row.add(nr.ssRsrp.fmt())
+        row.add(nr.ssRsrq.fmt())
+        row.add(nr.ssSinr.fmt())
+
+        // LTE neighbors: up to 12 sets
+        for (i in 0 until 12) {
+            val n = neighbors.lte.getOrNull(i)
+            row.add(n?.earfcn.fmt())
+            row.add(n?.band.fmt())
+            row.add(n?.pci.fmt())
+            row.add(n?.rsrp.fmt())
+            row.add(n?.rsrq.fmt())
+        }
+
+        // NR neighbors: up to 12 sets (6 fields each)
+        for (i in 0 until 12) {
+            val n = neighbors.nr.getOrNull(i)
+            row.add(n?.arfcn.fmt())
+            row.add(n?.band.fmt())
+            row.add(n?.pci.fmt())
+            row.add(n?.rsrp.fmt())
+            row.add(n?.rsrq.fmt())
+            row.add(n?.sinr.fmt())
+        }
+
+        // GSM primary
+        row.add(gsm.lac.fmt())
+        row.add(gsm.ci.fmt())
+        row.add(gsm.rxLev.fmt())
+        row.add(gsm.arfcn.fmt())
+        row.add(gsm.gsmBand.fmt())
+        row.add(gsm.bsic.fmt())
+
+        // GSM neighbors up to 6 (6 cols each)
+        for (i in 0 until 6) {
+            val n = neighbors.gsm.getOrNull(i)
+            row.add(n?.lac.fmt())
+            row.add(n?.ci.fmt())
+            row.add(n?.arfcn.fmt())
+            row.add(n?.band.fmt())
+            row.add(n?.bsic.fmt())
+            row.add(n?.rxlev.fmt())
+        }
+
+        // WCDMA
+        row.add(wcdmaLacOr(gsm = this.wcdma).fmt()) // uses wcdma or placeholder
+        row.add(this.wcdma.ci.fmt())
+        row.add(this.wcdma.band.fmt())
+        row.add(this.wcdma.rscp.fmt())
+        row.add(this.wcdma.psc.fmt())
+        row.add(this.wcdma.uarfcn.fmt())
+
+        // CDMA
+        row.add(this.cdma.nid.fmt())
+        row.add(this.cdma.bid.fmt())
+        row.add(this.cdma.sid.fmt())
+        row.add(this.cdma.cdmaDbm.fmt())
+        row.add(this.cdma.evdoDbm.fmt())
+        row.add(this.cdma.cdmaEcio.fmt())
+        row.add(this.cdma.evdoEcio.fmt())
+
+        // Battery & device
+        row.add(this.battery.batteryPercent.fmt())
+        row.add(this.battery.batteryTemperature.fmt())
+        row.add(this.battery.batteryHealth.fmt())
+        row.add(this.device.deviceModel.fmt())
+        row.add(this.device.deviceId.fmt())
+
+        return row
+    }
+
+    private fun wcdmaLacOr(gsm: WcdmaInfo): Any? {
+        return gsm.lac
     }
 }

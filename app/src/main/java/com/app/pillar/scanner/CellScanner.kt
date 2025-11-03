@@ -114,7 +114,10 @@ class CellScanner(private val context: Context) {
                         sinr = s.rssnr,
                         rssi = s.dbm,
                         bandwidth = id.bandwidth,
-                        operator = id.operatorAlphaLong?.toString()
+                        operator = id.operatorAlphaLong?.toString(),
+                        bsic = null,
+                        psc = null,
+                        cqi = s.cqi
                     )
                 }
                 is CellInfoNr -> {
@@ -125,16 +128,19 @@ class CellScanner(private val context: Context) {
                         isServing = info.isRegistered,
                         mcc = id?.mccString?.toIntOrNull(),
                         mnc = id?.mncString?.toIntOrNull(),
-                        cid = id?.nci?.toLong(),
+                        cid = id?.nci,
                         pci = id?.pci,
-                        tac = null,
+                        tac = id?.tac,
                         earfcn = id?.nrarfcn,
                         rsrp = s?.ssRsrp,
                         rsrq = s?.ssRsrq,
                         sinr = s?.ssSinr,
                         rssi = s?.dbm,
                         bandwidth = null,
-                        operator = id?.operatorAlphaLong?.toString()
+                        operator = id?.operatorAlphaLong?.toString(),
+                        bsic = null,
+                        psc = null,
+                        cqi = null
                     )
                 }
                 is CellInfoGsm -> {
@@ -154,7 +160,10 @@ class CellScanner(private val context: Context) {
                         sinr = null,
                         rssi = s.dbm,
                         bandwidth = null,
-                        operator = id.operatorAlphaLong?.toString()
+                        operator = id.operatorAlphaLong?.toString(),
+                        bsic = id.bsic,
+                        psc = id.psc,
+                        cqi = null
                     )
                 }
                 is CellInfoWcdma -> {
@@ -174,7 +183,10 @@ class CellScanner(private val context: Context) {
                         sinr = null,
                         rssi = null,
                         bandwidth = null,
-                        operator = id.operatorAlphaLong?.toString()
+                        operator = id.operatorAlphaLong?.toString(),
+                        bsic = null,
+                        psc = id.psc,
+                        cqi = null
                     )
                 }
                 else -> null

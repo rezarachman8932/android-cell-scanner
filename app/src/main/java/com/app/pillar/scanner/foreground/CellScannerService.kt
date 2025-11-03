@@ -1,18 +1,37 @@
 package com.app.pillar.scanner.foreground
 
+import android.Manifest
 import android.app.ActivityManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.location.Location
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.annotation.RequiresPermission
+import com.app.pillar.domain.model.AppMetrics
+import com.app.pillar.domain.model.BatteryInfo
+import com.app.pillar.domain.model.CdmaInfo
 import com.app.pillar.domain.model.CellScanResult
+import com.app.pillar.domain.model.DeviceInfo
+import com.app.pillar.domain.model.GsmInfo
+import com.app.pillar.domain.model.GsmNeighbor
+import com.app.pillar.domain.model.LocationInfo
+import com.app.pillar.domain.model.LteInfo
+import com.app.pillar.domain.model.LteNeighbor
+import com.app.pillar.domain.model.NeighborInfo
+import com.app.pillar.domain.model.NetworkInfo
+import com.app.pillar.domain.model.NrInfo
+import com.app.pillar.domain.model.NrNeighbor
+import com.app.pillar.domain.model.WcdmaInfo
 import com.app.pillar.scanner.CellScanner
+import com.app.pillar.scanner.collector.BatteryInfoCollector
+import com.app.pillar.scanner.collector.DeviceInfoCollector
+import com.app.pillar.scanner.collector.NetworkInfoCollector
 import com.google.android.gms.maps.model.LatLng
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.collectLatest
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
@@ -38,6 +57,8 @@ class CellScannerService : Service(), KoinComponent {
     private val cellScanner: CellScanner by inject()
     private val locationProvider: LocationProvider by inject()
     private val deviceInfoCollector: DeviceInfoCollector by inject()
+    private val batteryInfoCollector: BatteryInfoCollector by inject()
+    private val networkInfoCollector: NetworkInfoCollector by inject()
     private val uploadScheduler: UploadScheduler by inject()
 
     // Session-related
@@ -61,6 +82,7 @@ class CellScannerService : Service(), KoinComponent {
         NotificationHelper.createChannel(this)
     }
 
+    @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
     @RequiresApi(Build.VERSION_CODES.S)
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -79,6 +101,7 @@ class CellScannerService : Service(), KoinComponent {
         return START_STICKY
     }
 
+    @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
     @RequiresApi(Build.VERSION_CODES.S)
     private fun startSession() {
         isRunning = true
@@ -108,17 +131,19 @@ class CellScannerService : Service(), KoinComponent {
         Log.i(packageName, "Start scanning just created a notification...")
 
         val deviceInfo = deviceInfoCollector.collect()
-
-        Log.i(packageName, "Start scanning device info >>> ${deviceInfo.toString()}")
+        val batteryInfo = batteryInfoCollector.collect()
+        val networkInfoCollector = networkInfoCollector.collect()
 
         // launch scanning + location flows
         scope.launch(SupervisorJob() + Dispatchers.IO) {
-            var latestLocation: LatLng? = null
+            var latestLocation: Location? = null
+            var latestLatLng: LatLng? = null
             var latestAccuracy: Float? = null
 
             locJob = launch {
                 locationProvider.locationFlow(1000L).collect { loc ->
-                    latestLocation = LatLng(loc.latitude, loc.longitude)
+                    latestLocation = loc
+                    latestLatLng = LatLng(loc.latitude, loc.longitude)
                     latestAccuracy = loc.accuracy
                 }
             }
@@ -130,29 +155,171 @@ class CellScannerService : Service(), KoinComponent {
                 Log.i(packageName, "Start scanning scan job launch...")
                 cellScanner.scanFlow(1000L).collect { towers ->
                     val now = System.currentTimeMillis()
+
                     Log.i(packageName, "Start scanning scan towers...")
-                    towers.forEach { ct ->
-                        val result = CellScanResult(
-                            sessionId = sessionId,
-                            timestampMillis = now,
-                            deviceInfo = deviceInfo,
-                            cell = ct,
-                            location = latestLocation,
-                            locationAccuracyMeters = latestAccuracy
-                        )
 
-                        Log.i(packageName, "Start scanning scanned tower RSRP >>> ${result.cell.rsrp}")
+                    val battery = BatteryInfo(
+                        batteryPercent = batteryInfo.batteryPercent,
+                        batteryTemperature = batteryInfo.batteryTemperature,
+                        batteryHealth = batteryInfo.batteryHealth
+                    )
 
-                        csvWriterManager?.writeRecord(result)
+                    val device = DeviceInfo(
+                        deviceModel = deviceInfo.deviceModel ?: "-",
+                        deviceId = deviceInfo.deviceId ?: "-"
+                    )
 
-                        synchronized(_lastTowers) {
-                            _lastTowers.add(0, result)
-                            if (_lastTowers.size > 1000) _lastTowers.removeAt(_lastTowers.size - 1)
+                    val network = NetworkInfo(
+                        mcc = towers.firstOrNull()?.mcc,
+                        mnc = towers.firstOrNull()?.mnc,
+                        operatorName = towers.firstOrNull()?.operator,
+                        networkType = networkInfoCollector.networkType,
+                        wifiConnected = networkInfoCollector.wifiConnected,
+                        signalLevel = towers.firstOrNull()?.rssi
+                    )
+
+                    var lteInfo = LteInfo()
+                    var nrInfo = NrInfo()
+                    var gsmInfo = GsmInfo()
+                    var wcdmaInfo = WcdmaInfo()
+                    val cdmaInfo = CdmaInfo()
+
+                    val lteNeighbors = mutableListOf<LteNeighbor>()
+                    val nrNeighbors = mutableListOf<NrNeighbor>()
+                    val gsmNeighbors = mutableListOf<GsmNeighbor>()
+
+                    // map each discovered tower to primary/neighbor structures
+                    towers.forEachIndexed { idx, ct ->
+                        when (ct.type.uppercase()) {
+                            "LTE" -> {
+                                if (ct.isServing) {
+                                    lteInfo = LteInfo(
+                                        tac = ct.tac,
+                                        pci = ct.pci,
+                                        eci = ct.cid,
+                                        earfcn = ct.earfcn,
+                                        lteBand = ct.bandwidth?.toString(),
+                                        rsrp = ct.rsrp,
+                                        rsrq = ct.rsrq,
+                                        sinr = ct.sinr,
+                                        cqi = null,
+                                        nci = null
+                                    )
+                                } else {
+                                    lteNeighbors.add(
+                                        LteNeighbor(
+                                            earfcn = ct.earfcn,
+                                            band = ct.bandwidth?.toString(),
+                                            pci = ct.pci,
+                                            rsrp = ct.rsrp,
+                                            rsrq = ct.rsrq
+                                        )
+                                    )
+                                }
+                            }
+                            "NR" -> {
+                                if (ct.isServing) {
+                                    nrInfo = NrInfo(
+                                        nci = ct.cid,
+                                        gnodeb = null,
+                                        gcellid = null,
+                                        nrTac = ct.tac,
+                                        nrArfcn = ct.earfcn?.toLong(),
+                                        nrBand = null,
+                                        nrPci = ct.pci,
+                                        ssRsrp = ct.rsrp,
+                                        ssRsrq = ct.rsrq,
+                                        ssSinr = ct.sinr
+                                    )
+                                } else {
+                                    nrNeighbors.add(
+                                        NrNeighbor(
+                                            arfcn = ct.earfcn?.toLong(),
+                                            band = null,
+                                            pci = ct.pci,
+                                            rsrp = ct.rsrp,
+                                            rsrq = ct.rsrq,
+                                            sinr = ct.sinr
+                                        )
+                                    )
+                                }
+                            }
+                            "GSM" -> {
+                                if (ct.isServing) {
+                                    gsmInfo = GsmInfo(
+                                        lac = ct.tac,
+                                        ci = ct.cid,
+                                        rxLev = ct.rssi,
+                                        arfcn = ct.earfcn,
+                                        gsmBand = null,
+                                        bsic = null
+                                    )
+                                } else {
+                                    gsmNeighbors.add(
+                                        GsmNeighbor(
+                                            lac = ct.tac,
+                                            ci = ct.cid,
+                                            arfcn = ct.earfcn,
+                                            band = null,
+                                            bsic = null,
+                                            rxlev = ct.rssi
+                                        )
+                                    )
+                                }
+                            }
+                            "WCDMA" -> {
+                                if (ct.isServing) {
+                                    wcdmaInfo = WcdmaInfo(
+                                        lac = ct.tac,
+                                        ci = ct.cid,
+                                        band = null,
+                                        rscp = ct.rsrp,
+                                        psc = ct.pci,
+                                        uarfcn = ct.earfcn
+                                    )
+                                }
+                            }
                         }
+                    }
 
-                        Log.i(packageName, "Start scanning after synchronized...")
+                    val neighInfo = NeighborInfo(
+                        lte = lteNeighbors.take(12),
+                        nr = nrNeighbors.take(12),
+                        gsm = gsmNeighbors.take(6)
+                    )
 
-                        // TODO: broadcast or update shared repository
+                    val locInfo = LocationInfo(
+                        latitude = latestLatLng?.latitude ?: latestLocation?.latitude,
+                        longitude = latestLatLng?.longitude ?: latestLocation?.longitude,
+                        speedMs = latestLocation?.speed?.toDouble(),
+                        altitudeM = latestLocation?.altitude,
+                        accuracyM = latestAccuracy?.toDouble(),
+                        isOutdoor = latestLocation?.accuracy?.let { it < 30 }
+                    )
+
+                    // app metrics left as defaults
+                    val appMetrics = AppMetrics()
+
+                    val result = CellScanResult(
+                        timestampMillis = now,
+                        location = locInfo,
+                        app = appMetrics,
+                        network = network,
+                        lte = lteInfo,
+                        nr = nrInfo,
+                        gsm = gsmInfo,
+                        wcdma = wcdmaInfo,
+                        cdma = cdmaInfo,
+                        neighbors = neighInfo,
+                        battery = battery,
+                        device = device
+                    )
+
+                    csvWriterManager?.writeRecord(result)
+
+                    synchronized(_lastTowers) {
+                        _lastTowers.add(0, result)
+                        if (_lastTowers.size > 1000) _lastTowers.removeAt(_lastTowers.size - 1)
                     }
                 }
             }

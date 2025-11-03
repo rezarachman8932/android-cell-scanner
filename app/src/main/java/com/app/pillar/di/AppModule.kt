@@ -7,7 +7,9 @@ import com.app.pillar.domain.repository.CellScannerRepository
 import com.app.pillar.domain.usecase.StartScanningUseCase
 import com.app.pillar.domain.usecase.StopScanningUseCase
 import com.app.pillar.scanner.CellScanner
-import com.app.pillar.scanner.foreground.DeviceInfoCollector
+import com.app.pillar.scanner.collector.BatteryInfoCollector
+import com.app.pillar.scanner.collector.DeviceInfoCollector
+import com.app.pillar.scanner.collector.NetworkInfoCollector
 import com.app.pillar.scanner.foreground.LocationProvider
 import com.app.pillar.scanner.foreground.UploadScheduler
 import com.app.pillar.ui.view.scan.ScannerViewModel
@@ -26,6 +28,8 @@ val appModule = module {
     single { CellScanner(androidContext()) }
     single { LocationProvider(androidContext()) }
     single { DeviceInfoCollector(androidContext()) }
+    single { BatteryInfoCollector(androidContext()) }
+    single { NetworkInfoCollector(androidContext()) }
 
     // Upload Manager
     single { UploadScheduler(androidContext()) }
