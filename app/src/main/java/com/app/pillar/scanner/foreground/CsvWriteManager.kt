@@ -8,6 +8,7 @@ import androidx.annotation.RequiresApi
 import com.app.pillar.domain.model.CellScanResult
 import com.app.pillar.domain.model.WcdmaInfo
 import com.app.pillar.helper.CsvHelper
+import com.app.pillar.util.TimeFormatter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -181,7 +182,7 @@ class CsvWriterManager(
         val row = mutableListOf<String>()
 
         // TIME
-        row.add(this.timestampMillis.toString())
+        row.add(TimeFormatter.format(System.currentTimeMillis()))
 
         // LOCATION
         row.add(location.latitude.fmt())
