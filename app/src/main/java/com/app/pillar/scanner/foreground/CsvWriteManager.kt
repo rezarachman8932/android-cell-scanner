@@ -141,9 +141,10 @@ class CsvWriterManager(
 
                 currentFile = f
 
-                // write header on new file
+                // write header on new file (quoted headers)
                 writer?.apply {
-                    write(CsvHelper.getHeaders().joinToString(","))
+                    val quotedHeaders = CsvHelper.getHeaders().joinToString(",") { "\"$it\"" }
+                    write(quotedHeaders)
                     newLine()
                     flush()
                 }
