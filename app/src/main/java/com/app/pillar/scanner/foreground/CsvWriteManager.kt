@@ -47,8 +47,6 @@ class CsvWriterManager(
         if (rotateIntervalMs > 0) startRotationLoop()
     }
 
-    //TODO
-    // should we put @Synchronized here?
     @RequiresApi(Build.VERSION_CODES.O)
     fun writeRecord(r: CellScanResult) {
         lock.withLock {
