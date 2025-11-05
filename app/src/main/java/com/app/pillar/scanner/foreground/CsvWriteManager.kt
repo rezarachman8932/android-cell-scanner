@@ -49,6 +49,11 @@ class CsvWriterManager(
 
     @RequiresApi(Build.VERSION_CODES.O)
     fun writeRecord(r: CellScanResult) {
+        if (r.location.latitude == null || r.location.longitude == null) {
+            Log.i(context.packageName, "Skipping write — location not yet available")
+            return
+        }
+
         lock.withLock {
             try {
                 val row = r.toCsvRow()
