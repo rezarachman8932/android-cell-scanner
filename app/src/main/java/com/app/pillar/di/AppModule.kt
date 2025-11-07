@@ -37,9 +37,9 @@ val appModule = module {
     // FTP Config
     single {
         FtpConfig(
-            host = "ftp.example.com",
-            username = "ftpuser",
-            password = "ftppass",
+            host = "63.32.103.116",
+            username = "ftp_user_1",
+            password = "Kste4Q#Z0KgY41H0",
             timeout = 15_000
         )
     }

@@ -117,8 +117,7 @@ class CellScannerService : Service(), KoinComponent {
             rotateIntervalMs = rotateMs
         ).apply {
             onFileClosed = { file ->
-                //TODO
-                // uploadScheduler.scheduleUpload(sessionId, file)
+                 uploadScheduler.scheduleUpload(sessionId, file)
             }
         }
 
