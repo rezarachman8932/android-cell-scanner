@@ -90,6 +90,9 @@ class UploadWorker(
                 progressStream.close()
 
                 if (!uploaded) {
+                    // Upload failed, remove leftover temp file if exists
+                    try { ftp.deleteFile(tmpName) } catch (_: Exception) {}
+
                     ftp.logout()
                     ftp.disconnect()
 
@@ -104,17 +107,6 @@ class UploadWorker(
                     return@coroutineScope Result.failure(failOutput)
                 }
             }
-
-//            FileInputStream(file).use { fis ->
-//                ensureActive()
-//
-//                val uploaded = ftp.storeFile(tmpName, fis)
-//                if (!uploaded) {
-//                    ftp.logout()
-//                    ftp.disconnect()
-//                    return@coroutineScope Result.retry()
-//                }
-//            }
 
             ensureActive()
 
