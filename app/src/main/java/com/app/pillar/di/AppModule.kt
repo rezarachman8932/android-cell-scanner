@@ -3,9 +3,13 @@ package com.app.pillar.di
 import android.telephony.TelephonyManager
 import com.app.pillar.data.config.FtpConfig
 import com.app.pillar.data.repository.CellScannerRepositoryImpl
+import com.app.pillar.data.repository.ConfigRepositoryImpl
 import com.app.pillar.domain.repository.CellScannerRepository
+import com.app.pillar.domain.repository.ConfigRepository
 import com.app.pillar.domain.usecase.StartScanningUseCase
 import com.app.pillar.domain.usecase.StopScanningUseCase
+import com.app.pillar.domain.usecase.sim.GetSimModeUseCase
+import com.app.pillar.domain.usecase.sim.SetSimModeUseCase
 import com.app.pillar.scanner.CellScanner
 import com.app.pillar.scanner.collector.BatteryInfoCollector
 import com.app.pillar.scanner.collector.DeviceInfoCollector
@@ -13,6 +17,7 @@ import com.app.pillar.scanner.collector.NetworkInfoCollector
 import com.app.pillar.scanner.foreground.LocationProvider
 import com.app.pillar.scanner.foreground.UploadScheduler
 import com.app.pillar.ui.view.scan.ScannerViewModel
+import com.app.pillar.ui.view.setting.SettingViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -46,11 +51,15 @@ val appModule = module {
 
     // Repository
     single<CellScannerRepository> { CellScannerRepositoryImpl() }
+    single<ConfigRepository> { ConfigRepositoryImpl(androidContext()) }
 
     // Use Cases
     factory { StartScanningUseCase(get()) }
     factory { StopScanningUseCase(get()) }
+    factory { GetSimModeUseCase(get()) }
+    factory { SetSimModeUseCase(get()) }
 
     // ViewModel
     viewModel { ScannerViewModel(get(), get()) }
+    viewModel { SettingViewModel(get(), get()) }
 }

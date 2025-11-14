@@ -1,0 +1,6 @@
+package com.app.pillar.data.config
+
+object PreferenceConfig {
+    const val PREFS_NAME = "pillar_prefs"
+    const val KEY_SIM_MODE_IS_MULTIPLE = "key_sim_mode_is_multiple"
+}
