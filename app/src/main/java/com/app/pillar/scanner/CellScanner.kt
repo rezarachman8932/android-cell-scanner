@@ -196,4 +196,25 @@ class CellScanner(private val context: Context) {
         }
     }
 
+    @SuppressLint("MissingPermission")
+    @RequiresApi(Build.VERSION_CODES.O)
+    fun getCellTowersForSubscription(subscriptionId: Int): List<CellTowerInfo> {
+        return try {
+            val tmForSub = try {
+                tm.createForSubscriptionId(subscriptionId)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                tm
+            }
+
+            tmForSub.allCellInfo?.mapNotNull { toCellTower(it) } ?: emptyList()
+        } catch (se: SecurityException) {
+            Log.e(context.packageName, "getCellTowersForSubscription: missing permission ${se.message}")
+            emptyList()
+        } catch (t: Throwable) {
+            Log.w(context.packageName, "getCellTowersForSubscription: error reading cell info", t)
+            emptyList()
+        }
+    }
+
 }

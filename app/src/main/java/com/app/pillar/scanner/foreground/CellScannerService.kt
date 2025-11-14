@@ -26,6 +26,7 @@ import com.app.pillar.domain.model.NetworkInfo
 import com.app.pillar.domain.model.NrInfo
 import com.app.pillar.domain.model.NrNeighbor
 import com.app.pillar.domain.model.WcdmaInfo
+import com.app.pillar.domain.repository.ConfigRepository
 import com.app.pillar.scanner.CellScanner
 import com.app.pillar.scanner.collector.BatteryInfoCollector
 import com.app.pillar.scanner.collector.DeviceInfoCollector
@@ -60,6 +61,7 @@ class CellScannerService : Service(), KoinComponent {
     private val batteryInfoCollector: BatteryInfoCollector by inject()
     private val networkInfoCollector: NetworkInfoCollector by inject()
     private val uploadScheduler: UploadScheduler by inject()
+    private val configRepository: ConfigRepository by inject()
 
     // Session-related
     private var sessionId: String = ""
@@ -133,6 +135,9 @@ class CellScannerService : Service(), KoinComponent {
         val deviceInfo = deviceInfoCollector.collect()
         val batteryInfo = batteryInfoCollector.collect()
         val networkInfoCollector = networkInfoCollector.collect()
+
+        val isMultipleSim = try { configRepository.isSimModeMultiple() } catch (_: Exception) { false }
+        Log.i(packageName, "Start scanning multi-sim flag >>> $isMultipleSim")
 
         // launch scanning + location flows
         scope.launch(SupervisorJob() + Dispatchers.IO) {
