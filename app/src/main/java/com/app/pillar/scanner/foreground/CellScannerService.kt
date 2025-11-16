@@ -16,16 +16,8 @@ import com.app.pillar.domain.model.BatteryInfo
 import com.app.pillar.domain.model.CdmaInfo
 import com.app.pillar.domain.model.CellScanResult
 import com.app.pillar.domain.model.DeviceInfo
-import com.app.pillar.domain.model.GsmInfo
-import com.app.pillar.domain.model.GsmNeighbor
 import com.app.pillar.domain.model.LocationInfo
-import com.app.pillar.domain.model.LteInfo
-import com.app.pillar.domain.model.LteNeighbor
-import com.app.pillar.domain.model.NeighborInfo
 import com.app.pillar.domain.model.NetworkInfo
-import com.app.pillar.domain.model.NrInfo
-import com.app.pillar.domain.model.NrNeighbor
-import com.app.pillar.domain.model.WcdmaInfo
 import com.app.pillar.domain.repository.ConfigRepository
 import com.app.pillar.scanner.CellScanner
 import com.app.pillar.scanner.collector.BatteryInfoCollector
@@ -33,7 +25,14 @@ import com.app.pillar.scanner.collector.DeviceInfoCollector
 import com.app.pillar.scanner.collector.NetworkInfoCollector
 import com.app.pillar.scanner.handler.SimScanHandler
 import com.google.android.gms.maps.model.LatLng
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
@@ -177,121 +176,12 @@ class CellScannerService : Service(), KoinComponent {
                     )
 
                     val network = NetworkInfo(
-                        mcc = towers.firstOrNull()?.mcc,
-                        mnc = towers.firstOrNull()?.mnc,
-                        operatorName = towers.firstOrNull()?.operator,
+                        mcc = null,
+                        mnc = null,
+                        operatorName = null,
                         networkType = networkInfo.networkType,
                         wifiConnected = networkInfo.wifiConnected,
-                        signalLevel = towers.firstOrNull()?.rssi
-                    )
-
-                    var lteInfo = LteInfo()
-                    var nrInfo = NrInfo()
-                    var gsmInfo = GsmInfo()
-                    var wcdmaInfo = WcdmaInfo()
-                    val cdmaInfo = CdmaInfo()
-
-                    val lteNeighbors = mutableListOf<LteNeighbor>()
-                    val nrNeighbors = mutableListOf<NrNeighbor>()
-                    val gsmNeighbors = mutableListOf<GsmNeighbor>()
-
-                    towers.forEachIndexed { idx, ct ->
-                        when (ct.type.uppercase()) {
-                            "LTE" -> {
-                                if (ct.isServing) {
-                                    lteInfo = LteInfo(
-                                        tac = ct.tac,
-                                        pci = ct.pci,
-                                        eci = ct.cid,
-                                        earfcn = ct.earfcn,
-                                        lteBand = ct.bandwidth?.toString(),
-                                        rsrp = ct.rsrp,
-                                        rsrq = ct.rsrq,
-                                        sinr = ct.sinr,
-                                        cqi = null,
-                                        nci = null
-                                    )
-                                } else {
-                                    lteNeighbors.add(
-                                        LteNeighbor(
-                                            earfcn = ct.earfcn,
-                                            band = ct.bandwidth?.toString(),
-                                            pci = ct.pci,
-                                            rsrp = ct.rsrp,
-                                            rsrq = ct.rsrq
-                                        )
-                                    )
-                                }
-                            }
-                            "NR" -> {
-                                if (ct.isServing) {
-                                    nrInfo = NrInfo(
-                                        nci = ct.cid,
-                                        gnodeb = null,
-                                        gcellid = null,
-                                        nrTac = ct.tac,
-                                        nrArfcn = ct.earfcn?.toLong(),
-                                        nrBand = null,
-                                        nrPci = ct.pci,
-                                        ssRsrp = ct.rsrp,
-                                        ssRsrq = ct.rsrq,
-                                        ssSinr = ct.sinr
-                                    )
-                                } else {
-                                    nrNeighbors.add(
-                                        NrNeighbor(
-                                            arfcn = ct.earfcn?.toLong(),
-                                            band = null,
-                                            pci = ct.pci,
-                                            rsrp = ct.rsrp,
-                                            rsrq = ct.rsrq,
-                                            sinr = ct.sinr
-                                        )
-                                    )
-                                }
-                            }
-                            "GSM" -> {
-                                if (ct.isServing) {
-                                    gsmInfo = GsmInfo(
-                                        lac = ct.tac,
-                                        ci = ct.cid,
-                                        rxLev = ct.rssi,
-                                        arfcn = ct.earfcn,
-                                        gsmBand = null,
-                                        bsic = null
-                                    )
-                                } else {
-                                    gsmNeighbors.add(
-                                        GsmNeighbor(
-                                            lac = ct.tac,
-                                            ci = ct.cid,
-                                            arfcn = ct.earfcn,
-                                            band = null,
-                                            bsic = null,
-                                            rxlev = ct.rssi
-                                        )
-                                    )
-                                }
-                            }
-                            "WCDMA" -> {
-                                if (ct.isServing) {
-                                    wcdmaInfo = WcdmaInfo(
-                                        lac = ct.tac,
-                                        ci = ct.cid,
-                                        band = null,
-                                        rscp = ct.rsrp,
-                                        psc = ct.pci,
-                                        uarfcn = ct.earfcn
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    val neighInfo = NeighborInfo(
-                        lte = lteNeighbors.take(12),
-                        nr = nrNeighbors.take(12),
-                        gsm = gsmNeighbors.take(6)
+                        signalLevel = null
                     )
 
                     val locInfo = LocationInfo(
@@ -303,20 +193,12 @@ class CellScannerService : Service(), KoinComponent {
                         isOutdoor = latestLocation?.accuracy?.let { it < 30 }
                     )
 
-                    // app metrics left as defaults
-                    val appMetrics = AppMetrics()
-
                     val result = CellScanResult(
                         timestampMillis = now,
                         location = locInfo,
-                        app = appMetrics,
+                        app = AppMetrics(),
                         network = network,
-                        lte = lteInfo,
-                        nr = nrInfo,
-                        gsm = gsmInfo,
-                        wcdma = wcdmaInfo,
-                        cdma = cdmaInfo,
-                        neighbors = neighInfo,
+                        cdma = CdmaInfo(),
                         battery = battery,
                         device = device
                     )
