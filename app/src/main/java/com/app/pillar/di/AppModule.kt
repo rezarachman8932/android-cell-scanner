@@ -16,6 +16,7 @@ import com.app.pillar.scanner.collector.DeviceInfoCollector
 import com.app.pillar.scanner.collector.NetworkInfoCollector
 import com.app.pillar.scanner.foreground.LocationProvider
 import com.app.pillar.scanner.foreground.UploadScheduler
+import com.app.pillar.scanner.handler.SimScanHandler
 import com.app.pillar.ui.view.scan.ScannerViewModel
 import com.app.pillar.ui.view.setting.SettingViewModel
 import org.koin.android.ext.koin.androidContext
@@ -35,6 +36,9 @@ val appModule = module {
     single { DeviceInfoCollector(androidContext()) }
     single { BatteryInfoCollector(androidContext()) }
     single { NetworkInfoCollector(androidContext()) }
+
+    // SimScanHandler binding
+    single { SimScanHandler(androidContext(), get()) }
 
     // Upload Manager
     single { UploadScheduler(androidContext()) }

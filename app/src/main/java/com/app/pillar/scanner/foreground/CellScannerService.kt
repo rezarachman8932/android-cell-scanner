@@ -31,6 +31,7 @@ import com.app.pillar.scanner.CellScanner
 import com.app.pillar.scanner.collector.BatteryInfoCollector
 import com.app.pillar.scanner.collector.DeviceInfoCollector
 import com.app.pillar.scanner.collector.NetworkInfoCollector
+import com.app.pillar.scanner.handler.SimScanHandler
 import com.google.android.gms.maps.model.LatLng
 import kotlinx.coroutines.*
 import org.koin.core.component.KoinComponent
@@ -62,6 +63,7 @@ class CellScannerService : Service(), KoinComponent {
     private val networkInfoCollector: NetworkInfoCollector by inject()
     private val uploadScheduler: UploadScheduler by inject()
     private val configRepository: ConfigRepository by inject()
+    private val simScanHandler: SimScanHandler by inject()
 
     // Session-related
     private var sessionId: String = ""
@@ -134,7 +136,7 @@ class CellScannerService : Service(), KoinComponent {
 
         val deviceInfo = deviceInfoCollector.collect()
         val batteryInfo = batteryInfoCollector.collect()
-        val networkInfoCollector = networkInfoCollector.collect()
+        val networkInfo = networkInfoCollector.collect()
 
         val isMultipleSim = try { configRepository.isSimModeMultiple() } catch (_: Exception) { false }
         Log.i(packageName, "Start scanning multi-sim flag >>> $isMultipleSim")
@@ -178,8 +180,8 @@ class CellScannerService : Service(), KoinComponent {
                         mcc = towers.firstOrNull()?.mcc,
                         mnc = towers.firstOrNull()?.mnc,
                         operatorName = towers.firstOrNull()?.operator,
-                        networkType = networkInfoCollector.networkType,
-                        wifiConnected = networkInfoCollector.wifiConnected,
+                        networkType = networkInfo.networkType,
+                        wifiConnected = networkInfo.wifiConnected,
                         signalLevel = towers.firstOrNull()?.rssi
                     )
 
@@ -193,7 +195,6 @@ class CellScannerService : Service(), KoinComponent {
                     val nrNeighbors = mutableListOf<NrNeighbor>()
                     val gsmNeighbors = mutableListOf<GsmNeighbor>()
 
-                    // map each discovered tower to primary/neighbor structures
                     towers.forEachIndexed { idx, ct ->
                         when (ct.type.uppercase()) {
                             "LTE" -> {
@@ -320,11 +321,22 @@ class CellScannerService : Service(), KoinComponent {
                         device = device
                     )
 
-                    csvWriterManager?.writeRecord(result)
+                    // Multi or single SIM handling via SimScanHandler
+                    val rowsToWrite: List<CellScanResult> = try {
+                        simScanHandler.handleScan(isMultipleSim, result)
+                    } catch (t: Throwable) {
+                        Log.e(packageName, "SimScanHandler failed: ${t.message}")
+                        listOf(result)
+                    }
 
-                    synchronized(_lastTowers) {
-                        _lastTowers.add(0, result)
-                        if (_lastTowers.size > 1000) _lastTowers.removeAt(_lastTowers.size - 1)
+                    // Write each resulting row to CSV & update in-memory cache
+                    rowsToWrite.forEach { row ->
+                        csvWriterManager?.writeRecord(row)
+
+                        synchronized(_lastTowers) {
+                            _lastTowers.add(0, row)
+                            if (_lastTowers.size > 1000) _lastTowers.removeAt(_lastTowers.size - 1)
+                        }
                     }
                 }
             }
