@@ -60,6 +60,8 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
+    implementation("com.google.android.material:material:1.13.0")
+
     // Koin
     implementation(libs.koin.android)
     implementation(libs.koin.core)
