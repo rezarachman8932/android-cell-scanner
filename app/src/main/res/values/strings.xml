@@ -2,8 +2,11 @@
     <string name="app_name">Pillar</string>
 
     <!-- Text -->
-    <string name="text_scanning_in_progress">Scan Started</string>
-    <string name="text_scanning_idle">Start Scan</string>
+    <string name="text_scanning_in_progress">Scan in progress..</string>
+    <string name="text_scanning_idle">Start scanning</string>
+    <string name="text_scanning_already_started">Scanning has been started</string>
+    <string name="text_scanning_stopped">Scanning has been stopped</string>
+    <string name="text_scanning_view_result">View result</string>
 
     <!-- Permission -->
     <string name="warning_some_permissions_required">Some permissions required to start scanning!</string>

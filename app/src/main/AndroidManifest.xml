@@ -49,6 +49,12 @@
             android:theme="@style/Theme.Pillar">
         </activity>
 
+        <activity
+            android:name=".ui.view.session.SessionActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Pillar">
+        </activity>
+
         <service
             android:name=".scanner.foreground.CellScannerService"
             android:enabled="true"

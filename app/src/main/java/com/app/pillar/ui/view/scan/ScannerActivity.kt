@@ -1,11 +1,16 @@
 package com.app.pillar.ui.view.scan
 
+import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.snackbar.Snackbar
 import com.app.pillar.R
 import com.app.pillar.databinding.ActivityScannerBinding
 import com.app.pillar.helper.PermissionHelper
+import com.app.pillar.ui.view.session.SessionActivity
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class ScannerActivity : AppCompatActivity() {
@@ -24,6 +29,8 @@ class ScannerActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         checkPermission()
+
+        setupHeaderListeners()
     }
 
     override fun onResume() {
@@ -36,7 +43,7 @@ class ScannerActivity : AppCompatActivity() {
         checkScanningStatus()
 
         // Handle button click
-        setupListeners()
+        setupStartStopListeners()
     }
 
     override fun onRequestPermissionsResult(
@@ -66,23 +73,59 @@ class ScannerActivity : AppCompatActivity() {
     private fun checkScanningStatus() {
         viewModel.isScanning.observe(this) { running ->
             if (running) {
-                binding.btnToggle.text = getString(R.string.button_stop_scanning)
+                binding.iconPlay.visibility = View.GONE
+                binding.iconStop.visibility = View.VISIBLE
                 binding.textStatus.text = getString(R.string.text_scanning_in_progress)
             } else {
-                binding.btnToggle.text = getString(R.string.button_start_scanning)
+                binding.iconPlay.visibility = View.VISIBLE
+                binding.iconStop.visibility = View.GONE
                 binding.textStatus.text = getString(R.string.text_scanning_idle)
             }
         }
     }
 
-    private fun setupListeners() {
-        binding.btnToggle.setOnClickListener {
-            val isCurrentlyScanning = viewModel.isScanning.value ?: false
-            if (isCurrentlyScanning) {
-                viewModel.stopScanning(this)
-            } else {
-                viewModel.startScanning(this)
-            }
+    private fun setupStartStopListeners() {
+        binding.iconPlay.setOnClickListener {
+            binding.iconPlay.visibility = View.GONE
+            binding.iconStop.visibility = View.VISIBLE
+            binding.textStatus.text = getString(R.string.text_scanning_in_progress)
+
+            Snackbar.make(findViewById(
+                R.id.root_layout),
+                getString(R.string.text_scanning_already_started),
+                Snackbar.LENGTH_SHORT
+            )
+                .setBackgroundTint(Color.GREEN)
+                .setTextColor(Color.WHITE)
+                .show()
+
+            viewModel.startScanning(this)
+        }
+
+        binding.iconStop.setOnClickListener {
+            binding.iconPlay.visibility = View.VISIBLE
+            binding.iconStop.visibility = View.GONE
+            binding.textStatus.text = getString(R.string.text_scanning_idle)
+
+            Snackbar.make(findViewById(
+                R.id.root_layout),
+                getString(R.string.text_scanning_stopped),
+                Snackbar.LENGTH_SHORT
+            )
+                .setBackgroundTint(Color.RED)
+                .setTextColor(Color.WHITE)
+                .setAction(getString(R.string.text_scanning_view_result)) {
+
+                }.show()
+
+            viewModel.stopScanning(this)
+        }
+    }
+
+    private fun setupHeaderListeners() {
+        binding.iconFile.setOnClickListener {
+            val intent = Intent(this, SessionActivity::class.java)
+            startActivity(intent)
         }
     }
 

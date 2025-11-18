@@ -3,13 +3,15 @@
     android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:id="@+id/root_layout"
     android:background="@color/blue_navy_2">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:background="@color/blue_navy">
+        android:background="@color/blue_navy"
+        android:layout_marginTop="@dimen/dp_48">
 
         <ImageView
             android:id="@+id/icon_geo_scan"
