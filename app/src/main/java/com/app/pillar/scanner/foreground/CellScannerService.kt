@@ -83,6 +83,20 @@ class CellScannerService : Service(), KoinComponent {
         super.onCreate()
 
         NotificationHelper.createChannel(this)
+
+        uploadScheduler.setUploadListener(object : UploadScheduler.UploadListener {
+            override fun onProgress(file: File, progress: Int) {
+                Log.i(packageName, "Upload progress for ${file.name}: $progress%")
+            }
+
+            override fun onSuccess(file: File) {
+                Log.i(packageName, "Upload succeeded for ${file.name}")
+            }
+
+            override fun onFailure(file: File, reason: String?) {
+                Log.e(packageName, "Upload failed for ${file.name}: $reason")
+            }
+        })
     }
 
     @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
@@ -120,8 +134,7 @@ class CellScannerService : Service(), KoinComponent {
             rotateIntervalMs = rotateMs
         ).apply {
             onFileClosed = { file ->
-                //TODO
-                // uploadScheduler.scheduleUpload(sessionId, file)
+                 uploadScheduler.scheduleUpload(sessionId, file)
             }
         }
 
