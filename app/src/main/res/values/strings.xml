@@ -7,6 +7,16 @@
     <string name="text_scanning_already_started">Scanning has been started</string>
     <string name="text_scanning_stopped">Scanning has been stopped</string>
     <string name="text_scanning_view_result">View result</string>
+    <string name="text_scan_details">Scan Details</string>
+    <string name="text_marked_cell_1">Marked Cell 1</string>
+    <string name="text_rat">RAT</string>
+    <string name="text_operator">Operator</string>
+    <string name="text_cell_id">Cell ID</string>
+    <string name="text_e_node_b">eNodeB</string>
+    <string name="text_sector_id">Sector ID</string>
+    <string name="text_add_cell">Add Cell</string>
+    <string name="text_skip">Skip</string>
+    <string name="text_confirm">Confirm</string>
 
     <!-- Permission -->
     <string name="warning_some_permissions_required">Some permissions required to start scanning!</string>

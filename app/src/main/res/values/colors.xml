@@ -11,4 +11,8 @@
     <!-- New -->
     <color name="blue_navy">#131D29</color>
     <color name="blue_navy_2">#1C2632</color>
+    <color name="grey_dark">#4F5460</color>
+    <color name="grey_soft">#707070</color>
+    <color name="red">#E40000</color>
+    <color name="blue_soft">#71C0BB</color>
 </resources>
