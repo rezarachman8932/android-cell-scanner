@@ -63,9 +63,7 @@ class ScanDialog(private val context: Context) {
 
         iconClose.setOnClickListener { dialog.dismiss() }
 
-        viewSkip.setOnClickListener {
-
-        }
+        viewSkip.setOnClickListener { }
 
         viewConfirm.setOnClickListener {
             listener?.onDialogDataPassed(
@@ -77,6 +75,8 @@ class ScanDialog(private val context: Context) {
                     editSectorId.text.toString()
                 )
             )
+
+            dialog.dismiss()
         }
 
         dialog.show()

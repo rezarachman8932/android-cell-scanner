@@ -6,17 +6,20 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.snackbar.Snackbar
 import com.app.pillar.R
+import com.app.pillar.data.scan_search.ScanParam
 import com.app.pillar.databinding.ActivityScannerBinding
 import com.app.pillar.helper.PermissionHelper
+import com.app.pillar.ui.dialog.scan.ScanDialog
 import com.app.pillar.ui.view.session.SessionActivity
+import com.google.android.material.snackbar.Snackbar
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class ScannerActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityScannerBinding
     private val viewModel: ScannerViewModel by viewModel()
+    private var isOverlayShowing = false
 
     companion object {
         const val REQUEST_CODE = 1001
@@ -84,28 +87,23 @@ class ScannerActivity : AppCompatActivity() {
         }
     }
 
+    private fun setButtonState(iconPlayVisibility: Int, iconStopVisibility: Int, textStatus: CharSequence) {
+        binding.iconPlay.visibility = iconPlayVisibility
+        binding.iconStop.visibility = iconStopVisibility
+        binding.textStatus.text = textStatus
+    }
+
     private fun setupStartStopListeners() {
         binding.iconPlay.setOnClickListener {
-            binding.iconPlay.visibility = View.GONE
-            binding.iconStop.visibility = View.VISIBLE
-            binding.textStatus.text = getString(R.string.text_scanning_in_progress)
-
-            Snackbar.make(findViewById(
-                R.id.root_layout),
-                getString(R.string.text_scanning_already_started),
-                Snackbar.LENGTH_SHORT
-            )
-                .setBackgroundTint(Color.GREEN)
-                .setTextColor(Color.WHITE)
-                .show()
-
-            viewModel.startScanning(this)
+            showScanDetailConfirmation()
         }
 
         binding.iconStop.setOnClickListener {
-            binding.iconPlay.visibility = View.VISIBLE
-            binding.iconStop.visibility = View.GONE
-            binding.textStatus.text = getString(R.string.text_scanning_idle)
+            setButtonState(
+                View.VISIBLE,
+                View.GONE,
+                getString(R.string.text_scanning_idle)
+            )
 
             Snackbar.make(findViewById(
                 R.id.root_layout),
@@ -120,6 +118,42 @@ class ScannerActivity : AppCompatActivity() {
 
             viewModel.stopScanning(this)
         }
+    }
+
+    private fun proceedScanning(data: ScanParam) {
+        setButtonState(
+            View.GONE,
+            View.VISIBLE,
+            getString(R.string.text_scanning_in_progress)
+        )
+
+        Snackbar.make(findViewById(
+            R.id.root_layout),
+            getString(R.string.text_scanning_already_started),
+            Snackbar.LENGTH_SHORT
+        )
+            .setBackgroundTint(Color.GREEN)
+            .setTextColor(Color.WHITE)
+            .show()
+
+        viewModel.startScanning(this)
+    }
+
+    private fun showScanDetailConfirmation() {
+        if (isOverlayShowing) {
+            return
+        }
+
+        isOverlayShowing = true
+
+        val dialog = ScanDialog(this)
+        dialog.showDialog(object : ScanDialog.OnCompleteListener {
+            override fun onDialogDataPassed(data: ScanParam) {
+                isOverlayShowing = false
+
+                proceedScanning(data)
+            }
+        })
     }
 
     private fun setupHeaderListeners() {
