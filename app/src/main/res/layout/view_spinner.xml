@@ -20,7 +20,6 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:src="@drawable/ic_chevron_down"
-        android:layout_marginStart="@dimen/dp_16"
-        android:visibility="visible" />
+        android:layout_marginStart="@dimen/dp_16" />
 
 </LinearLayout>
