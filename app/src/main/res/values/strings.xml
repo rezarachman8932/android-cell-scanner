@@ -14,6 +14,7 @@
     <string name="text_cell_id">Cell ID</string>
     <string name="text_e_node_b">eNodeB</string>
     <string name="text_sector_id">Sector ID</string>
+    <string name="text_lac_tac">LAC/TAC</string>
     <string name="text_add_cell">Add Cell</string>
     <string name="text_skip">Skip</string>
     <string name="text_confirm">Confirm</string>
