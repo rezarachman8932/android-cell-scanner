@@ -15,11 +15,13 @@ import com.app.pillar.util.ScanAttributes
 
 class ScanDialog(private val context: Context) {
 
-    interface OnCompleteListener {
-        fun onDialogDataPassed(data: ScanParam)
+    interface OnDialogActionListener {
+        fun onConfirmClicked(data: ScanParam)
+        fun onCloseClicked()
+        fun onSkipClicked()
     }
 
-    fun showDialog(listener: OnCompleteListener?) {
+    fun showDialog(listener: OnDialogActionListener?) {
         val builder = AlertDialog.Builder(context)
         val inflater = LayoutInflater.from(context)
         val dialogView = inflater.inflate(R.layout.dialog_scan_detail, null)
@@ -61,12 +63,18 @@ class ScanDialog(private val context: Context) {
             override fun onNothingSelected(parent: AdapterView<*>) {}
         }
 
-        iconClose.setOnClickListener { dialog.dismiss() }
+        iconClose.setOnClickListener {
+            listener?.onCloseClicked()
+            dialog.dismiss()
+        }
 
-        viewSkip.setOnClickListener { }
+        viewSkip.setOnClickListener {
+            listener?.onSkipClicked()
+            dialog.dismiss()
+        }
 
         viewConfirm.setOnClickListener {
-            listener?.onDialogDataPassed(
+            listener?.onConfirmClicked(
                 ScanParam(
                     selectedRat,
                     selectedOperatorName,
@@ -75,7 +83,6 @@ class ScanDialog(private val context: Context) {
                     editSectorId.text.toString()
                 )
             )
-
             dialog.dismiss()
         }
 

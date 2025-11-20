@@ -120,7 +120,7 @@ class ScannerActivity : AppCompatActivity() {
         }
     }
 
-    private fun proceedScanning(data: ScanParam) {
+    private fun proceedScanning(data: ScanParam?) {
         setButtonState(
             View.GONE,
             View.VISIBLE,
@@ -147,11 +147,19 @@ class ScannerActivity : AppCompatActivity() {
         isOverlayShowing = true
 
         val dialog = ScanDialog(this)
-        dialog.showDialog(object : ScanDialog.OnCompleteListener {
-            override fun onDialogDataPassed(data: ScanParam) {
+        dialog.showDialog(object : ScanDialog.OnDialogActionListener {
+            override fun onConfirmClicked(data: ScanParam) {
                 isOverlayShowing = false
-
                 proceedScanning(data)
+            }
+
+            override fun onCloseClicked() {
+                isOverlayShowing = false
+            }
+
+            override fun onSkipClicked() {
+                isOverlayShowing = false
+                proceedScanning(null)
             }
         })
     }
