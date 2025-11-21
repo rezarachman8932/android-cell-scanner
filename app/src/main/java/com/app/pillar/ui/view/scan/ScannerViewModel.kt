@@ -5,6 +5,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.app.pillar.data.scan_search.ScanParam
 import kotlinx.coroutines.launch
 import com.app.pillar.domain.usecase.StartScanningUseCase
 import com.app.pillar.domain.usecase.StopScanningUseCase
@@ -17,6 +18,12 @@ class ScannerViewModel(
 
     private val _isScanning = MutableLiveData(false)
     val isScanning: LiveData<Boolean> get() = _isScanning
+
+    private val _scanDetailParam = MutableLiveData<MutableList<ScanParam>>()
+    val getScanDetailParam: LiveData<MutableList<ScanParam>> = _scanDetailParam
+
+    private val _mnc1 = MutableLiveData<Int?>()
+    val getMNC1: LiveData<Int?> = _mnc1
 
     fun startScanning(context: Context, rotateMs: Long = 15_000L) {
         viewModelScope.launch {
@@ -43,6 +50,26 @@ class ScannerViewModel(
     fun checkCurrentStatus(context: Context) {
         val running = CellScannerService.isRunning(context)
         _isScanning.postValue(running)
+    }
+
+    fun setScanParam(dataList: MutableList<ScanParam>) {
+        viewModelScope.launch {
+            try {
+                _scanDetailParam.postValue(dataList)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    fun setMNC1(networkMNC: Int?) {
+        viewModelScope.launch {
+            try {
+                _mnc1.postValue(networkMNC)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 
 }

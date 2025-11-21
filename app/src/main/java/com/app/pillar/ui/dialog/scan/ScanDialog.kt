@@ -16,7 +16,7 @@ import com.app.pillar.util.ScanAttributes
 class ScanDialog(private val context: Context) {
 
     interface OnDialogActionListener {
-        fun onConfirmClicked(data: ScanParam)
+        fun onConfirmClicked(dataList: MutableList<ScanParam>)
         fun onCloseClicked()
         fun onSkipClicked()
     }
@@ -74,15 +74,15 @@ class ScanDialog(private val context: Context) {
         }
 
         viewConfirm.setOnClickListener {
-            listener?.onConfirmClicked(
-                ScanParam(
-                    selectedRat,
-                    selectedOperatorName,
-                    editCellId.text.toString(),
-                    editENodeB.text.toString(),
-                    editSectorId.text.toString()
-                )
-            )
+            val data = mutableListOf<ScanParam>()
+            data.add(ScanParam(
+                selectedRat,
+                selectedOperatorName,
+                editCellId.text.toString(),
+                editENodeB.text.toString(),
+                editSectorId.text.toString()
+            ))
+            listener?.onConfirmClicked(data)
             dialog.dismiss()
         }
 

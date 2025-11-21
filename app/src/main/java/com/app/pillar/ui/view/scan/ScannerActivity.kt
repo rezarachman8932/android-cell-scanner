@@ -6,14 +6,18 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.app.pillar.R
+import com.app.pillar.broadcast.ScanResultBroadcaster
 import com.app.pillar.data.scan_search.ScanParam
 import com.app.pillar.databinding.ActivityScannerBinding
+import com.app.pillar.domain.model.CellScanResult
 import com.app.pillar.helper.PermissionHelper
 import com.app.pillar.ui.dialog.scan.ScanDialog
 import com.app.pillar.ui.view.session.SessionActivity
 import com.app.pillar.ui.view.setting.SettingViewModel
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class ScannerActivity : AppCompatActivity() {
@@ -22,6 +26,7 @@ class ScannerActivity : AppCompatActivity() {
     private val viewModel: ScannerViewModel by viewModel()
     private val settingViewModel: SettingViewModel by viewModel()
     private var isOverlayShowing = false
+    private var dataMarkedCells = mutableListOf<ScanParam>()
 
     companion object {
         const val REQUEST_CODE = 1001
@@ -41,6 +46,16 @@ class ScannerActivity : AppCompatActivity() {
         setupHeaderListeners()
     }
 
+    override fun onStart() {
+        super.onStart()
+
+        lifecycleScope.launch {
+            ScanResultBroadcaster.scanFlow.collect { latest ->
+                bindCellScannedData(latest)
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
 
@@ -52,6 +67,15 @@ class ScannerActivity : AppCompatActivity() {
 
         // Handle button click
         setupStartStopListeners()
+
+        // Observe scan detail from overlay
+        observeScanDetailSearch()
+    }
+
+    override fun onStop() {
+        super.onStop()
+
+        viewModel.setMNC1(null)
     }
 
     override fun onRequestPermissionsResult(
@@ -68,6 +92,56 @@ class ScannerActivity : AppCompatActivity() {
                 getString(R.string.warning_some_permissions_required),
                 Toast.LENGTH_SHORT
             ).show()
+        }
+    }
+
+    private fun observeScanDetailSearch() {
+        viewModel.getScanDetailParam.observe(this) { dataList ->
+            dataMarkedCells = dataList
+        }
+    }
+
+    private fun bindCellScannedData(data: CellScanResult) {
+        val cellId = if (data.lte.eci != null) {
+            data.lte.eci.toString()
+        } else {
+            data.nr.nci.toString()
+        }
+
+        val operatorName = data.network.operatorName
+
+        val sectorId = if (data.lte.ecellid != null) {
+            data.lte.ecellid.toString()
+        } else {
+            data.nr.gcellid.toString()
+        }
+
+        val eNodeB = if (data.lte.enodeb != null) {
+            data.lte.enodeb.toString()
+        } else {
+            data.nr.gnodeb.toString()
+        }
+
+        val tac = if (data.lte.tac != null) {
+            data.lte.tac.toString()
+        } else {
+            data.nr.nrTac.toString()
+        }
+
+        if (viewModel.getMNC1.value == null || data.network.mnc == viewModel.getMNC1.value) {
+            binding.textOperatorName1.text = operatorName
+            binding.textCellId1.text = cellId
+            binding.textSectorId1.text = sectorId
+            binding.textENodeB1.text = eNodeB
+            binding.textLacTac1.text = tac
+
+            data.network.mnc?.let { viewModel.setMNC1(it) }
+        } else {
+            binding.textOperatorName2.text = operatorName
+            binding.textCellId2.text = cellId
+            binding.textSectorId2.text = sectorId
+            binding.textENodeB2.text = eNodeB
+            binding.textLacTac2.text = tac
         }
     }
 
@@ -125,7 +199,9 @@ class ScannerActivity : AppCompatActivity() {
         }
     }
 
-    private fun proceedScanning(data: ScanParam?) {
+    private fun proceedScanning(dataList: MutableList<ScanParam>) {
+        viewModel.setScanParam(dataList)
+
         setButtonState(
             View.GONE,
             View.VISIBLE,
@@ -153,9 +229,9 @@ class ScannerActivity : AppCompatActivity() {
 
         val dialog = ScanDialog(this)
         dialog.showDialog(object : ScanDialog.OnDialogActionListener {
-            override fun onConfirmClicked(data: ScanParam) {
+            override fun onConfirmClicked(dataList: MutableList<ScanParam>) {
                 isOverlayShowing = false
-                proceedScanning(data)
+                proceedScanning(dataList)
             }
 
             override fun onCloseClicked() {
@@ -164,7 +240,7 @@ class ScannerActivity : AppCompatActivity() {
 
             override fun onSkipClicked() {
                 isOverlayShowing = false
-                proceedScanning(null)
+                proceedScanning(mutableListOf())
             }
         })
     }

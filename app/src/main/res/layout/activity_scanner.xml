@@ -106,7 +106,7 @@
                     android:layout_height="wrap_content"
                     android:background="@color/grey_dark"
                     android:paddingVertical="@dimen/dp_8"
-                    android:text="INDOSAT"
+                    android:text="-"
                     android:gravity="center_horizontal"
                     android:textColor="@color/white"
                     android:textStyle="bold"
@@ -124,7 +124,7 @@
                     android:layout_height="wrap_content"
                     android:background="@color/grey_dark"
                     android:paddingVertical="@dimen/dp_8"
-                    android:text="TELKOMSEL"
+                    android:text="-"
                     android:gravity="center_horizontal"
                     android:textColor="@color/white"
                     android:textStyle="bold"
@@ -162,7 +162,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
-                        android:text="12345679"
+                        android:text="-"
                         android:textColor="@color/white"
                         android:textStyle="bold"
                         android:textSize="@dimen/sp_16"/>
@@ -194,7 +194,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
-                        android:text="12345679"
+                        android:text="-"
                         android:textColor="@color/white"
                         android:textStyle="bold"
                         android:textSize="@dimen/sp_16"/>
@@ -233,7 +233,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
-                        android:text="12345679"
+                        android:text="-"
                         android:textColor="@color/white"
                         android:textStyle="bold"
                         android:textSize="@dimen/sp_16"/>
@@ -265,7 +265,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
-                        android:text="12345679"
+                        android:text="-"
                         android:textColor="@color/white"
                         android:textStyle="bold"
                         android:textSize="@dimen/sp_16"/>
@@ -304,7 +304,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
-                        android:text="12345679"
+                        android:text="-"
                         android:textColor="@color/white"
                         android:textStyle="bold"
                         android:textSize="@dimen/sp_16"/>
@@ -336,7 +336,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
-                        android:text="12345679"
+                        android:text="-"
                         android:textColor="@color/white"
                         android:textStyle="bold"
                         android:textSize="@dimen/sp_16"/>
@@ -375,7 +375,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
-                        android:text="12345679"
+                        android:text="-"
                         android:textColor="@color/white"
                         android:textStyle="bold"
                         android:textSize="@dimen/sp_16"/>
@@ -407,7 +407,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
-                        android:text="12345679"
+                        android:text="-"
                         android:textColor="@color/white"
                         android:textStyle="bold"
                         android:textSize="@dimen/sp_16"/>

@@ -11,6 +11,7 @@ import android.os.IBinder
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
+import com.app.pillar.broadcast.ScanResultBroadcaster
 import com.app.pillar.domain.model.AppMetrics
 import com.app.pillar.domain.model.BatteryInfo
 import com.app.pillar.domain.model.CdmaInfo
@@ -43,6 +44,8 @@ class CellScannerService : Service(), KoinComponent {
         const val ACTION_START = "com.app.pillar.scanner.foreground.ACTION_START"
         const val ACTION_STOP = "com.app.pillar.scanner.foreground.ACTION_STOP"
         const val EXTRA_ROTATE_MS = "extra_rotate_ms"
+        const val ACTION_SCAN_UPDATE = "SCAN_UPDATE"
+        const val EXTRA_SCAN_DATA = "SCAN_DATA"
 
         fun isRunning(context: Context): Boolean {
             val mgr = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -232,6 +235,8 @@ class CellScannerService : Service(), KoinComponent {
                             _lastTowers.add(0, row)
                             if (_lastTowers.size > 1000) _lastTowers.removeAt(_lastTowers.size - 1)
                         }
+
+                        ScanResultBroadcaster.emit(row)
                     }
                 }
             }
