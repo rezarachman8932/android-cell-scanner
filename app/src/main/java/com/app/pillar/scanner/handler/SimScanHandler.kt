@@ -86,117 +86,115 @@ class SimScanHandler(
                     continue
                 }
 
-                // Determine serving cell for this subscription (prefer isServing true)
-                val serving = towersForSub.firstOrNull { it.isServing } ?: towersForSub.firstOrNull()
+                for (tower in towersForSub) {
+                    val mcc = tower.mcc ?: base.network.mcc
+                    val mnc = tower.mnc ?: base.network.mnc
+                    val operatorName = tower.operator ?: sub.displayName?.toString() ?: base.network.operatorName
 
-                // Build per-sub NetworkInfo
-                val mcc = serving?.mcc ?: base.network.mcc
-                val mnc = serving?.mnc ?: base.network.mnc
-                val operatorName = serving?.operator ?: sub.displayName?.toString() ?: base.network.operatorName
+                    val signalLevel = when (tower.type.uppercase()) {
+                        "LTE" -> tower.rsrp ?: tower.rssi
+                        "NR"  -> tower.rsrp ?: tower.rssi
+                        "GSM" -> tower.rssi
+                        "WCDMA" -> tower.rsrp ?: tower.rssi
+                        else -> tower.rssi ?: base.network.signalLevel
+                    }
 
-                val signalLevel = when (serving?.type?.uppercase()) {
-                    "LTE" -> serving.rsrp ?: serving.rssi
-                    "NR"  -> serving.rsrp ?: serving.rssi
-                    "GSM" -> serving.rssi
-                    "WCDMA" -> serving.rsrp ?: serving.rssi
-                    else -> serving?.rssi ?: base.network.signalLevel
-                }
-
-                val updatedNetwork = base.network.copy(
-                    mcc = mcc,
-                    mnc = mnc,
-                    operatorName = operatorName,
-                    signalLevel = signalLevel
-                )
-
-                val lteInfo = if (serving?.type == "LTE") {
-                    LteInfo(
-                        tac = serving.tac,
-                        pci = serving.pci,
-                        eci = serving.cid,
-                        earfcn = serving.earfcn,
-                        lteBand = serving.bandwidth?.toString(),
-                        rsrp = serving.rsrp,
-                        rsrq = serving.rsrq,
-                        sinr = serving.sinr,
-                        cqi = serving.cqi,
-                        nci = null
+                    val updatedNetwork = base.network.copy(
+                        mcc = mcc,
+                        mnc = mnc,
+                        operatorName = operatorName,
+                        signalLevel = signalLevel
                     )
-                } else {
-                    base.lte
-                }
 
-                val nrInfo = if (serving?.type == "NR") {
-                    NrInfo(
-                        nci = serving.cid,
-                        gnodeb = null,
-                        gcellid = null,
-                        nrTac = serving.tac,
-                        nrArfcn = serving.earfcn?.toLong(),
-                        nrBand = null,
-                        nrPci = serving.pci,
-                        ssRsrp = serving.rsrp,
-                        ssRsrq = serving.rsrq,
-                        ssSinr = serving.sinr
+                    val lteInfo = if (tower.type == "LTE") {
+                        LteInfo(
+                            tac = tower.tac,
+                            pci = tower.pci,
+                            eci = tower.cid,
+                            earfcn = tower.earfcn,
+                            lteBand = tower.bandwidth?.toString(),
+                            rsrp = tower.rsrp,
+                            rsrq = tower.rsrq,
+                            sinr = tower.sinr,
+                            cqi = tower.cqi,
+                            nci = null
+                        )
+                    } else {
+                        base.lte
+                    }
+
+                    val nrInfo = if (tower.type == "NR") {
+                        NrInfo(
+                            nci = tower.cid,
+                            gnodeb = null,
+                            gcellid = null,
+                            nrTac = tower.tac,
+                            nrArfcn = tower.earfcn?.toLong(),
+                            nrBand = null,
+                            nrPci = tower.pci,
+                            ssRsrp = tower.rsrp,
+                            ssRsrq = tower.rsrq,
+                            ssSinr = tower.sinr
+                        )
+                    } else {
+                        base.nr
+                    }
+
+                    val gsmInfo = if (tower.type == "GSM") {
+                        GsmInfo(
+                            lac = tower.tac,
+                            ci = tower.cid,
+                            rxLev = tower.rssi,
+                            arfcn = tower.earfcn,
+                            gsmBand = null,
+                            bsic = tower.bsic
+                        )
+                    } else {
+                        base.gsm
+                    }
+
+                    val wcdmaInfo = if (tower.type == "WCDMA") {
+                        WcdmaInfo(
+                            lac = tower.tac,
+                            ci = tower.cid,
+                            band = null,
+                            rscp = tower.rsrp,
+                            psc = tower.psc,
+                            uarfcn = tower.earfcn
+                        )
+                    } else {
+                        base.wcdma
+                    }
+
+                    val neighLte = towersForSub.filter { it.type == "LTE" && !it.isServing }
+                        .map { t -> LteNeighbor(t.earfcn, t.bandwidth?.toString(), t.pci, t.rsrp, t.rsrq) }
+                        .take(12)
+
+                    val neighNr = towersForSub.filter { it.type == "NR" && !it.isServing }
+                        .map { t -> NrNeighbor(t.earfcn?.toLong(), null, t.pci, t.rsrp, t.rsrq, t.sinr) }
+                        .take(12)
+
+                    val neighGsm = towersForSub.filter { it.type == "GSM" && !it.isServing }
+                        .map { t -> GsmNeighbor(t.tac, t.cid, t.earfcn, null, t.bsic, t.rssi) }
+                        .take(6)
+
+                    val neighborInfo = NeighborInfo(
+                        lte = neighLte.ifEmpty { base.neighbors.lte },
+                        nr = neighNr.ifEmpty { base.neighbors.nr },
+                        gsm = neighGsm.ifEmpty { base.neighbors.gsm }
                     )
-                } else {
-                    base.nr
-                }
 
-                val gsmInfo = if (serving?.type == "GSM") {
-                    GsmInfo(
-                        lac = serving.tac,
-                        ci = serving.cid,
-                        rxLev = serving.rssi,
-                        arfcn = serving.earfcn,
-                        gsmBand = null,
-                        bsic = serving.bsic
+                    val perSub = base.copy(
+                        network = updatedNetwork,
+                        lte = lteInfo,
+                        nr = nrInfo,
+                        gsm = gsmInfo,
+                        wcdma = wcdmaInfo,
+                        neighbors = neighborInfo
                     )
-                } else {
-                    base.gsm
+
+                    out.add(perSub)
                 }
-
-                val wcdmaInfo = if (serving?.type == "WCDMA") {
-                    WcdmaInfo(
-                        lac = serving.tac,
-                        ci = serving.cid,
-                        band = null,
-                        rscp = serving.rsrp,
-                        psc = serving.psc,
-                        uarfcn = serving.earfcn
-                    )
-                } else {
-                    base.wcdma
-                }
-
-                val neighLte = towersForSub.filter { it.type == "LTE" && !it.isServing }
-                    .map { t -> LteNeighbor(t.earfcn, t.bandwidth?.toString(), t.pci, t.rsrp, t.rsrq) }
-                    .take(12)
-
-                val neighNr = towersForSub.filter { it.type == "NR" && !it.isServing }
-                    .map { t -> NrNeighbor(t.earfcn?.toLong(), null, t.pci, t.rsrp, t.rsrq, t.sinr) }
-                    .take(12)
-
-                val neighGsm = towersForSub.filter { it.type == "GSM" && !it.isServing }
-                    .map { t -> GsmNeighbor(t.tac, t.cid, t.earfcn, null, t.bsic, t.rssi) }
-                    .take(6)
-
-                val neighborInfo = NeighborInfo(
-                    lte = neighLte.ifEmpty { base.neighbors.lte },
-                    nr = neighNr.ifEmpty { base.neighbors.nr },
-                    gsm = neighGsm.ifEmpty { base.neighbors.gsm }
-                )
-
-                val perSub = base.copy(
-                    network = updatedNetwork,
-                    lte = lteInfo,
-                    nr = nrInfo,
-                    gsm = gsmInfo,
-                    wcdma = wcdmaInfo,
-                    neighbors = neighborInfo
-                )
-
-                out.add(perSub)
             } catch (e: Exception) {
                 Log.e(context.packageName, "Error producing result for subscription ${sub.subscriptionId}: ${e.message}")
                 e.printStackTrace()

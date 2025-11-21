@@ -12,6 +12,7 @@ import com.app.pillar.databinding.ActivityScannerBinding
 import com.app.pillar.helper.PermissionHelper
 import com.app.pillar.ui.dialog.scan.ScanDialog
 import com.app.pillar.ui.view.session.SessionActivity
+import com.app.pillar.ui.view.setting.SettingViewModel
 import com.google.android.material.snackbar.Snackbar
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -19,6 +20,7 @@ class ScannerActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityScannerBinding
     private val viewModel: ScannerViewModel by viewModel()
+    private val settingViewModel: SettingViewModel by viewModel()
     private var isOverlayShowing = false
 
     companion object {
@@ -30,6 +32,9 @@ class ScannerActivity : AppCompatActivity() {
 
         binding = ActivityScannerBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // todo need to decide whether will be setting it manually or not
+        settingViewModel.setSimModel(true)
 
         checkPermission()
 

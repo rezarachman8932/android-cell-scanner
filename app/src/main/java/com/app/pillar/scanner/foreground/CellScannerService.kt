@@ -134,7 +134,7 @@ class CellScannerService : Service(), KoinComponent {
             rotateIntervalMs = rotateMs
         ).apply {
             onFileClosed = { file ->
-                 uploadScheduler.scheduleUpload(sessionId, file)
+//                 uploadScheduler.scheduleUpload(sessionId, file)
             }
         }
 
@@ -252,7 +252,7 @@ class CellScannerService : Service(), KoinComponent {
                 // finalize CSV and schedule upload
                 val closedFile: File? = csvWriterManager?.closeAndReturnCurrent()
                 if (closedFile != null) {
-                    uploadScheduler.scheduleUpload(sessionId, closedFile)
+//                    uploadScheduler.scheduleUpload(sessionId, closedFile)
                 }
 
                 uploadScheduler.cancelUploadsForSession(sessionId)
