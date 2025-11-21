@@ -32,6 +32,8 @@ class SimScanHandler(
     private val cellScanner: CellScanner
 ) {
 
+    private fun Int?.isValidMccMnc(): Boolean = this != null && this != Int.MAX_VALUE && this > 0
+
     private val subManager: SubscriptionManager? by lazy {
         try {
             context.getSystemService(SubscriptionManager::class.java)
@@ -87,9 +89,27 @@ class SimScanHandler(
                 }
 
                 for (tower in towersForSub) {
-                    val mcc = tower.mcc ?: base.network.mcc
-                    val mnc = tower.mnc ?: base.network.mnc
-                    val operatorName = tower.operator ?: sub.displayName?.toString() ?: base.network.operatorName
+                    val mcc = when {
+                        tower.mcc.isValidMccMnc() -> tower.mcc!!
+                        sub.mcc.isValidMccMnc() -> sub.mcc!!
+                        base.network.mcc.isValidMccMnc() -> base.network.mcc!!
+                        else -> null
+                    }
+
+                    val mnc = when {
+                        tower.mnc.isValidMccMnc() -> tower.mnc!!
+                        sub.mnc.isValidMccMnc() -> sub.mnc!!
+                        base.network.mnc.isValidMccMnc() -> base.network.mnc!!
+                        else -> null
+                    }
+
+                    val operatorName = when {
+                        !tower.operator.isNullOrBlank() -> tower.operator
+                        !sub.carrierName.isNullOrBlank() -> sub.carrierName.toString()
+                        !sub.displayName.isNullOrBlank() -> sub.displayName.toString()
+                        !base.network.operatorName.isNullOrBlank() -> base.network.operatorName
+                        else -> "Unknown"
+                    }
 
                     val signalLevel = when (tower.type.uppercase()) {
                         "LTE" -> tower.rsrp ?: tower.rssi
