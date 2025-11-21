@@ -127,10 +127,16 @@ class SimScanHandler(
                     )
 
                     val lteInfo = if (tower.type == "LTE") {
+                        val eci = tower.cid
+                        val enodeb = eci?.let { if (it >= 0) (eci.shr(8)) else null }
+                        val ecid = eci?.let { if (it >= 0) (eci.and(0xFF)) else null }
+
                         LteInfo(
                             tac = tower.tac,
                             pci = tower.pci,
-                            eci = tower.cid,
+                            eci = eci,
+                            enodeb = enodeb,
+                            ecellid = ecid,
                             earfcn = tower.earfcn,
                             lteBand = tower.bandwidth?.toString(),
                             rsrp = tower.rsrp,
@@ -144,10 +150,14 @@ class SimScanHandler(
                     }
 
                     val nrInfo = if (tower.type == "NR") {
+                        val nciLong = tower.cid ?: -1
+                        val gnodeb = if (nciLong >= 0) (nciLong shr 8) else null
+                        val gcellid = if (nciLong >= 0) (nciLong and 0xFF) else null
+
                         NrInfo(
-                            nci = tower.cid,
-                            gnodeb = null,
-                            gcellid = null,
+                            nci = nciLong,
+                            gnodeb = gnodeb,
+                            gcellid = gcellid,
                             nrTac = tower.tac,
                             nrArfcn = tower.earfcn?.toLong(),
                             nrBand = null,
