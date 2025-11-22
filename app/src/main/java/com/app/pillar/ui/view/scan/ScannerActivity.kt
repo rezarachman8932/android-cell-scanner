@@ -1,9 +1,12 @@
 package com.app.pillar.ui.view.scan
 
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
+import android.widget.FrameLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -16,9 +19,10 @@ import com.app.pillar.helper.PermissionHelper
 import com.app.pillar.ui.dialog.scan.ScanDialog
 import com.app.pillar.ui.view.session.SessionActivity
 import com.app.pillar.ui.view.setting.SettingViewModel
-import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import com.app.pillar.ext.slideDown
+import com.app.pillar.ext.slideUp
 
 class ScannerActivity : AppCompatActivity() {
 
@@ -30,6 +34,9 @@ class ScannerActivity : AppCompatActivity() {
 
     companion object {
         const val REQUEST_CODE = 1001
+        const val DELAY_NOTIFICATION: Long = 3000
+        const val NOTIFICATION_NO_ACTION = 0
+        const val NOTIFICATION_WITH_ACTION = 1
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,7 +45,6 @@ class ScannerActivity : AppCompatActivity() {
         binding = ActivityScannerBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // todo need to decide whether will be setting it manually or not
         settingViewModel.setSimModel(true)
 
         checkPermission()
@@ -99,6 +105,45 @@ class ScannerActivity : AppCompatActivity() {
         viewModel.getScanDetailParam.observe(this) { dataList ->
             dataMarkedCells = dataList
         }
+    }
+
+    private fun showWarningNotification(notificationType: Int) {
+        val placeholder = findViewById<FrameLayout>(R.id.view_warning_notification)
+
+        if (notificationType == NOTIFICATION_NO_ACTION) {
+            val inflatedViewNoButton = layoutInflater.inflate(
+                R.layout.view_notification,
+                placeholder,
+                false
+            )
+            val title = inflatedViewNoButton.findViewById<TextView>(R.id.text_notification_title)
+            val desc = inflatedViewNoButton.findViewById<TextView>(R.id.text_notification_desc)
+
+            title.text = getString(R.string.notification_you_are_entering)
+            desc.text = getString(R.string.notification_cell_info, "5345343", "Indosat")
+
+            placeholder.addView(inflatedViewNoButton)
+        } else {
+            val inflatedViewWithButton = layoutInflater.inflate(
+                R.layout.view_notification_action,
+                placeholder,
+                false
+            )
+            val title = inflatedViewWithButton.findViewById<TextView>(R.id.text_notification_title_with_action)
+            val button = inflatedViewWithButton.findViewById<FrameLayout>(R.id.view_see_can_result)
+
+            title.text = getString(R.string.notification_scanning_has_been_stopped)
+            button.setOnClickListener { Toast.makeText(this, "TEST!", Toast.LENGTH_SHORT).show() }
+
+            placeholder.addView(inflatedViewWithButton)
+        }
+
+        binding.viewWarningNotification.slideUp()
+
+        // Auto hide after seconds
+        Handler(Looper.getMainLooper()).postDelayed({
+            binding.viewWarningNotification.slideDown()
+        }, DELAY_NOTIFICATION)
     }
 
     private fun bindCellScannedData(data: CellScanResult) {
@@ -184,18 +229,9 @@ class ScannerActivity : AppCompatActivity() {
                 getString(R.string.text_scanning_idle)
             )
 
-            Snackbar.make(findViewById(
-                R.id.root_layout),
-                getString(R.string.text_scanning_stopped),
-                Snackbar.LENGTH_SHORT
-            )
-                .setBackgroundTint(Color.RED)
-                .setTextColor(Color.WHITE)
-                .setAction(getString(R.string.text_scanning_view_result)) {
-
-                }.show()
-
             viewModel.stopScanning(this)
+
+            showWarningNotification(NOTIFICATION_WITH_ACTION)
         }
     }
 
@@ -207,15 +243,6 @@ class ScannerActivity : AppCompatActivity() {
             View.VISIBLE,
             getString(R.string.text_scanning_in_progress)
         )
-
-        Snackbar.make(findViewById(
-            R.id.root_layout),
-            getString(R.string.text_scanning_already_started),
-            Snackbar.LENGTH_SHORT
-        )
-            .setBackgroundTint(Color.GREEN)
-            .setTextColor(Color.WHITE)
-            .show()
 
         viewModel.startScanning(this)
     }
@@ -231,7 +258,8 @@ class ScannerActivity : AppCompatActivity() {
         dialog.showDialog(object : ScanDialog.OnDialogActionListener {
             override fun onConfirmClicked(dataList: MutableList<ScanParam>) {
                 isOverlayShowing = false
-                proceedScanning(dataList)
+//                proceedScanning(dataList)
+                showWarningNotification(NOTIFICATION_NO_ACTION)
             }
 
             override fun onCloseClicked() {

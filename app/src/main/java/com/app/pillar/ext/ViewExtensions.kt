@@ -1,0 +1,27 @@
+package com.app.pillar.ext
+
+import android.view.View
+import android.widget.FrameLayout
+
+fun FrameLayout.slideUp(duration: Long = 300) {
+    this.visibility = View.VISIBLE
+    this.alpha = 0f
+    this.translationY = this.height.toFloat()
+
+    animate()
+        .translationY(0f)
+        .alpha(1f)
+        .setDuration(duration)
+        .start()
+}
+
+fun FrameLayout.slideDown(duration: Long = 300) {
+    animate()
+        .translationY(this.height.toFloat())
+        .alpha(0f)
+        .setDuration(duration)
+        .withEndAction {
+            this.visibility = View.GONE
+        }
+        .start()
+}

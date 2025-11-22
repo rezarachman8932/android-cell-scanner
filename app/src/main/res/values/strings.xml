@@ -4,9 +4,7 @@
     <!-- Text -->
     <string name="text_scanning_in_progress">Scan in progress..</string>
     <string name="text_scanning_idle">Start scanning</string>
-    <string name="text_scanning_already_started">Scanning has been started</string>
-    <string name="text_scanning_stopped">Scanning has been stopped</string>
-    <string name="text_scanning_view_result">View result</string>
+    <string name="text_scanning_view_result">View Scan</string>
     <string name="text_scan_details">Scan Details</string>
     <string name="text_marked_cell_1">Marked Cell 1</string>
     <string name="text_rat">RAT</string>
@@ -18,6 +16,13 @@
     <string name="text_add_cell">Add Cell</string>
     <string name="text_skip">Skip</string>
     <string name="text_confirm">Confirm</string>
+
+    <!-- Notification -->
+    <string name="notification_you_are_entering">You are entering</string>
+    <string name="notification_you_are_leaving">You are leaving</string>
+    <string name="notification_cell_info">Cell %1$s - %2$s</string>
+    <string name="notification_you_are_entering_neighbouring_cell">You are entering a neighbouring cell</string>
+    <string name="notification_scanning_has_been_stopped">Scanning has been stopped</string>
 
     <!-- Permission -->
     <string name="warning_some_permissions_required">Some permissions required to start scanning!</string>
