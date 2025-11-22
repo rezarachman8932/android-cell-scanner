@@ -15,14 +15,15 @@ import com.app.pillar.broadcast.ScanResultBroadcaster
 import com.app.pillar.data.scan_search.ScanParam
 import com.app.pillar.databinding.ActivityScannerBinding
 import com.app.pillar.domain.model.CellScanResult
+import com.app.pillar.ext.slideDown
+import com.app.pillar.ext.slideUp
 import com.app.pillar.helper.PermissionHelper
+import com.app.pillar.ui.dialog.confirmation.ConfirmationDialog
 import com.app.pillar.ui.dialog.scan.ScanDialog
 import com.app.pillar.ui.view.session.SessionActivity
 import com.app.pillar.ui.view.setting.SettingViewModel
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
-import com.app.pillar.ext.slideDown
-import com.app.pillar.ext.slideUp
 
 class ScannerActivity : AppCompatActivity() {
 
@@ -30,6 +31,7 @@ class ScannerActivity : AppCompatActivity() {
     private val viewModel: ScannerViewModel by viewModel()
     private val settingViewModel: SettingViewModel by viewModel()
     private var isOverlayShowing = false
+    private var isConfirmationOverlayShowing = false
     private var dataMarkedCells = mutableListOf<ScanParam>()
 
     companion object {
@@ -224,15 +226,7 @@ class ScannerActivity : AppCompatActivity() {
         }
 
         binding.iconStop.setOnClickListener {
-            setButtonState(
-                View.VISIBLE,
-                View.GONE,
-                getString(R.string.text_scanning_idle)
-            )
-
-            viewModel.stopScanning(this)
-
-            showWarningNotification(NOTIFICATION_WITH_ACTION)
+            showStopScanningConfirmation()
         }
     }
 
@@ -248,6 +242,35 @@ class ScannerActivity : AppCompatActivity() {
         viewModel.startScanning(this)
     }
 
+    private fun showStopScanningConfirmation() {
+        if (isConfirmationOverlayShowing) {
+            return
+        }
+
+        isConfirmationOverlayShowing = true
+
+        val dialog = ConfirmationDialog(this)
+        dialog.showDialog(object : ConfirmationDialog.OnConfirmationActionListener {
+            override fun onConfirmClicked() {
+                isConfirmationOverlayShowing = false
+
+                setButtonState(
+                    View.VISIBLE,
+                    View.GONE,
+                    getString(R.string.text_scanning_idle)
+                )
+
+                viewModel.stopScanning(this@ScannerActivity)
+
+                showWarningNotification(NOTIFICATION_WITH_ACTION)
+            }
+
+            override fun onCancelClicked() {
+                isConfirmationOverlayShowing = false
+            }
+        })
+    }
+
     private fun showScanDetailConfirmation() {
         if (isOverlayShowing) {
             return
@@ -259,8 +282,7 @@ class ScannerActivity : AppCompatActivity() {
         dialog.showDialog(object : ScanDialog.OnDialogActionListener {
             override fun onConfirmClicked(dataList: MutableList<ScanParam>) {
                 isOverlayShowing = false
-//                proceedScanning(dataList)
-                showWarningNotification(NOTIFICATION_NO_ACTION)
+                proceedScanning(dataList)
             }
 
             override fun onCloseClicked() {
