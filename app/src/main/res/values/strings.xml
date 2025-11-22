@@ -16,6 +16,7 @@
     <string name="text_add_cell">Add Cell</string>
     <string name="text_skip">Skip</string>
     <string name="text_confirm">Confirm</string>
+    <string name="text_cancel">Cancel</string>
 
     <!-- Notification -->
     <string name="notification_you_are_entering">You are entering</string>
@@ -23,6 +24,10 @@
     <string name="notification_cell_info">Cell %1$s - %2$s</string>
     <string name="notification_you_are_entering_neighbouring_cell">You are entering a neighbouring cell</string>
     <string name="notification_scanning_has_been_stopped">Scanning has been stopped</string>
+    <string name="notification_stop_scanning">Stop Scanning</string>
+    <string name="notification_confirm_to_stop">Are you sure you want to stop the scan?</string>
+    <string name="notification_data_does_not_match">The data you entered does not match with your current network operator!</string>
+    <string name="notification_change_details">Change Details</string>
 
     <!-- Permission -->
     <string name="warning_some_permissions_required">Some permissions required to start scanning!</string>

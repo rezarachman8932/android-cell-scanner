@@ -142,6 +142,7 @@ class ScannerActivity : AppCompatActivity() {
 
         // Auto hide after seconds
         Handler(Looper.getMainLooper()).postDelayed({
+            binding.viewWarningNotification.removeAllViews()
             binding.viewWarningNotification.slideDown()
         }, DELAY_NOTIFICATION)
     }
