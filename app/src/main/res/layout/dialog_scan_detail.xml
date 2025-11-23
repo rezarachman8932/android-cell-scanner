@@ -102,6 +102,7 @@
                     android:id="@+id/edit_cell_id"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:inputType="number"
                     android:background="@null"/>
 
             </FrameLayout>
@@ -125,6 +126,7 @@
                     android:id="@+id/edit_e_node_b"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:inputType="number"
                     android:background="@null"/>
 
             </FrameLayout>
@@ -148,6 +150,7 @@
                     android:id="@+id/edit_sector_id"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:inputType="number"
                     android:background="@null"/>
 
             </FrameLayout>

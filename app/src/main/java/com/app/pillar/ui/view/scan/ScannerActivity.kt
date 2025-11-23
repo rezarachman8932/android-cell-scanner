@@ -289,12 +289,11 @@ class ScannerActivity : AppCompatActivity() {
         val dialog = ScanDialog(this)
         dialog.showDialog(object : ScanDialog.OnDialogActionListener {
             override fun onConfirmClicked(dataList: MutableList<ScanParam>) {
+                isOverlayShowing = false
+
                 if (isReadyToScan(dataList)) {
-                    isOverlayShowing = false
                     proceedScanning(dataList)
                 } else {
-                    isOverlayShowing = false
-
                     if (isErrorOverlayShowing) {
                         return
                     }

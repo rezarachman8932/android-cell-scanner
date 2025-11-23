@@ -16,13 +16,22 @@ object SimInfoHelper {
         val subscriptionManager = context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
         val simList: List<SubscriptionInfo>? = subscriptionManager.activeSubscriptionInfoList
 
-        simList?.forEach { info ->
-            if (info.mnc != selectedMNC) {
-                return false
+        simList?.let { it ->
+            if (it.size > 1) {
+                val sim1 = it[0].mnc
+                val sim2 = it[1].mnc
+                if (selectedMNC == sim1 || selectedMNC == sim2) {
+                    return true
+                }
+            } else {
+                val sim = it[0].mnc
+                if (selectedMNC == sim) {
+                    return true
+                }
             }
         }
 
-        return true
+        return false
     }
 
     fun getMNCFromOperator(operator: String): Int {
