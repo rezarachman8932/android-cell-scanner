@@ -22,11 +22,13 @@ import com.app.pillar.ext.slideDown
 import com.app.pillar.ext.slideUp
 import com.app.pillar.helper.PermissionHelper
 import com.app.pillar.helper.SimInfoHelper
+import com.app.pillar.helper.SoundHelper
 import com.app.pillar.ui.dialog.confirmation.ConfirmationDialog
 import com.app.pillar.ui.dialog.error.ErrorDialog
 import com.app.pillar.ui.dialog.scan.ScanDialog
 import com.app.pillar.ui.view.session.SessionActivity
 import com.app.pillar.ui.view.setting.SettingViewModel
+import com.app.pillar.util.DataMapper
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -156,46 +158,22 @@ class ScannerActivity : AppCompatActivity() {
     }
 
     private fun bindCellScannedData(data: CellScanResult) {
-        val cellId = if (data.lte.eci != null) {
-            data.lte.eci.toString()
-        } else {
-            data.nr.nci.toString()
-        }
-
         val operatorName = data.network.operatorName
-
-        val sectorId = if (data.lte.ecellid != null) {
-            data.lte.ecellid.toString()
-        } else {
-            data.nr.gcellid.toString()
-        }
-
-        val eNodeB = if (data.lte.enodeb != null) {
-            data.lte.enodeb.toString()
-        } else {
-            data.nr.gnodeb.toString()
-        }
-
-        val tac = if (data.lte.tac != null) {
-            data.lte.tac.toString()
-        } else {
-            data.nr.nrTac.toString()
-        }
 
         if (viewModel.getMNC1.value == null || data.network.mnc == viewModel.getMNC1.value) {
             binding.textOperatorName1.text = operatorName
-            binding.textCellId1.text = cellId
-            binding.textSectorId1.text = sectorId
-            binding.textENodeB1.text = eNodeB
-            binding.textLacTac1.text = tac
+            binding.textCellId1.text = DataMapper.generateCellId(data)
+            binding.textSectorId1.text = DataMapper.generateSectorId(data)
+            binding.textENodeB1.text = DataMapper.generateENodeB(data)
+            binding.textLacTac1.text = DataMapper.generateTac(data)
 
             data.network.mnc?.let { viewModel.setMNC1(it) }
         } else {
             binding.textOperatorName2.text = operatorName
-            binding.textCellId2.text = cellId
-            binding.textSectorId2.text = sectorId
-            binding.textENodeB2.text = eNodeB
-            binding.textLacTac2.text = tac
+            binding.textCellId2.text = DataMapper.generateCellId(data)
+            binding.textSectorId2.text = DataMapper.generateSectorId(data)
+            binding.textENodeB2.text = DataMapper.generateENodeB(data)
+            binding.textLacTac2.text = DataMapper.generateTac(data)
         }
     }
 
@@ -244,6 +222,9 @@ class ScannerActivity : AppCompatActivity() {
             View.VISIBLE,
             getString(R.string.text_scanning_in_progress)
         )
+
+        //todo only test the sound. it will be removed soon.
+        SoundHelper.play(this, R.raw.notification)
 
         viewModel.startScanning(this)
     }
