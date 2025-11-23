@@ -1,6 +1,8 @@
 package com.app.pillar.ui.view.scan
 
+import android.annotation.SuppressLint
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -8,6 +10,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.app.pillar.R
@@ -18,7 +21,9 @@ import com.app.pillar.domain.model.CellScanResult
 import com.app.pillar.ext.slideDown
 import com.app.pillar.ext.slideUp
 import com.app.pillar.helper.PermissionHelper
+import com.app.pillar.helper.SimInfoHelper
 import com.app.pillar.ui.dialog.confirmation.ConfirmationDialog
+import com.app.pillar.ui.dialog.error.ErrorDialog
 import com.app.pillar.ui.dialog.scan.ScanDialog
 import com.app.pillar.ui.view.session.SessionActivity
 import com.app.pillar.ui.view.setting.SettingViewModel
@@ -32,6 +37,7 @@ class ScannerActivity : AppCompatActivity() {
     private val settingViewModel: SettingViewModel by viewModel()
     private var isOverlayShowing = false
     private var isConfirmationOverlayShowing = false
+    private var isErrorOverlayShowing = false
     private var dataMarkedCells = mutableListOf<ScanParam>()
 
     companion object {
@@ -271,6 +277,8 @@ class ScannerActivity : AppCompatActivity() {
         })
     }
 
+    @SuppressLint("MissingPermission")
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun showScanDetailConfirmation() {
         if (isOverlayShowing) {
             return
@@ -281,8 +289,25 @@ class ScannerActivity : AppCompatActivity() {
         val dialog = ScanDialog(this)
         dialog.showDialog(object : ScanDialog.OnDialogActionListener {
             override fun onConfirmClicked(dataList: MutableList<ScanParam>) {
-                isOverlayShowing = false
-                proceedScanning(dataList)
+                if (isReadyToScan(dataList)) {
+                    isOverlayShowing = false
+                    proceedScanning(dataList)
+                } else {
+                    isOverlayShowing = false
+
+                    if (isErrorOverlayShowing) {
+                        return
+                    }
+
+                    isErrorOverlayShowing = true
+
+                    val errorDialog = ErrorDialog(this@ScannerActivity)
+                    errorDialog.showDialog(object : ErrorDialog.OnErrorActionListener {
+                        override fun onButtonClicked() {
+                            isErrorOverlayShowing = false
+                        }
+                    })
+                }
             }
 
             override fun onCloseClicked() {
@@ -294,6 +319,22 @@ class ScannerActivity : AppCompatActivity() {
                 proceedScanning(mutableListOf())
             }
         })
+    }
+
+    @SuppressLint("MissingPermission")
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun isReadyToScan(dataList: MutableList<ScanParam>): Boolean {
+        if (dataList.isEmpty()) {
+            return false
+        }
+
+        for (data in dataList) {
+            val operatorMnc = data.operator?.let { SimInfoHelper.getMNCFromOperator(it) }
+            val isOperatorMatched = operatorMnc?.let { SimInfoHelper.isSelectedOperatorMatched(this, it) }
+            isOperatorMatched?.let { it -> return it }
+        }
+
+        return false
     }
 
     private fun setupHeaderListeners() {
