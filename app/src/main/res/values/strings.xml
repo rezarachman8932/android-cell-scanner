@@ -22,7 +22,7 @@
     <string name="notification_you_are_entering">You are entering</string>
     <string name="notification_you_are_leaving">You are leaving</string>
     <string name="notification_cell_info">Cell %1$s - %2$s</string>
-    <string name="notification_you_are_entering_neighbouring_cell">You are entering a neighbouring cell</string>
+    <string name="notification_you_are_entering_neighbouring_cell">a neighbouring cell</string>
     <string name="notification_scanning_has_been_stopped">Scanning has been stopped</string>
     <string name="notification_stop_scanning">Stop Scanning</string>
     <string name="notification_confirm_to_stop">Are you sure you want to stop the scan?</string>

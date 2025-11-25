@@ -6,10 +6,10 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.pillar.data.scan_search.ScanParam
-import kotlinx.coroutines.launch
 import com.app.pillar.domain.usecase.StartScanningUseCase
 import com.app.pillar.domain.usecase.StopScanningUseCase
 import com.app.pillar.scanner.foreground.CellScannerService
+import kotlinx.coroutines.launch
 
 class ScannerViewModel(
     private val startScanningUseCase: StartScanningUseCase,
@@ -21,6 +21,12 @@ class ScannerViewModel(
 
     private val _scanDetailParam = MutableLiveData<MutableList<ScanParam>>()
     val getScanDetailParam: LiveData<MutableList<ScanParam>> = _scanDetailParam
+
+    private val _currentCellId = MutableLiveData<String>()
+    val currentCellId: LiveData<String> = _currentCellId
+
+    private val _currentOperatorName = MutableLiveData<String>()
+    val currentOperatorName: LiveData<String> = _currentOperatorName
 
     private val _mnc1 = MutableLiveData<Int?>()
     val getMNC1: LiveData<Int?> = _mnc1
@@ -66,6 +72,26 @@ class ScannerViewModel(
         viewModelScope.launch {
             try {
                 _mnc1.postValue(networkMNC)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    fun setCurrentCellId(cellId: String) {
+        viewModelScope.launch {
+            try {
+                _currentCellId.postValue(cellId)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    fun setCurrentOperatorName(operatorName: String) {
+        viewModelScope.launch {
+            try {
+                _currentOperatorName.postValue(operatorName)
             } catch (e: Exception) {
                 e.printStackTrace()
             }

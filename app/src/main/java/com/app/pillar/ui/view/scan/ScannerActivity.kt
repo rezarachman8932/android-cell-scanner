@@ -4,37 +4,29 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.View
-import android.widget.FrameLayout
-import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.RequiresApi
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.app.pillar.R
 import com.app.pillar.broadcast.ScanResultBroadcaster
 import com.app.pillar.data.scan_search.ScanParam
 import com.app.pillar.databinding.ActivityScannerBinding
 import com.app.pillar.domain.model.CellScanResult
-import com.app.pillar.ext.slideDown
-import com.app.pillar.ext.slideUp
 import com.app.pillar.helper.PermissionHelper
 import com.app.pillar.helper.SimInfoHelper
-import com.app.pillar.helper.SoundHelper
 import com.app.pillar.ui.dialog.confirmation.ConfirmationDialog
 import com.app.pillar.ui.dialog.error.ErrorDialog
 import com.app.pillar.ui.dialog.scan.ScanDialog
+import com.app.pillar.ui.view.base.BaseActivity
 import com.app.pillar.ui.view.session.SessionActivity
 import com.app.pillar.ui.view.setting.SettingViewModel
 import com.app.pillar.util.DataMapper
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
-class ScannerActivity : AppCompatActivity() {
+class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
 
-    private lateinit var binding: ActivityScannerBinding
     private val viewModel: ScannerViewModel by viewModel()
     private val settingViewModel: SettingViewModel by viewModel()
     private var isOverlayShowing = false
@@ -42,18 +34,12 @@ class ScannerActivity : AppCompatActivity() {
     private var isErrorOverlayShowing = false
     private var dataMarkedCells = mutableListOf<ScanParam>()
 
-    companion object {
-        const val REQUEST_CODE = 1001
-        const val DELAY_NOTIFICATION: Long = 3000
-        const val NOTIFICATION_NO_ACTION = 0
-        const val NOTIFICATION_WITH_ACTION = 1
+    override fun inflateBinding(): ActivityScannerBinding {
+        return ActivityScannerBinding.inflate(layoutInflater)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        binding = ActivityScannerBinding.inflate(layoutInflater)
-        setContentView(binding.root)
 
         settingViewModel.setSimModel(true)
 
@@ -68,6 +54,7 @@ class ScannerActivity : AppCompatActivity() {
         lifecycleScope.launch {
             ScanResultBroadcaster.scanFlow.collect { latest ->
                 bindCellScannedData(latest)
+                checkForNotification(latest)
             }
         }
     }
@@ -86,12 +73,6 @@ class ScannerActivity : AppCompatActivity() {
 
         // Observe scan detail from overlay
         observeScanDetailSearch()
-    }
-
-    override fun onStop() {
-        super.onStop()
-
-        viewModel.setMNC1(null)
     }
 
     override fun onRequestPermissionsResult(
@@ -117,44 +98,39 @@ class ScannerActivity : AppCompatActivity() {
         }
     }
 
-    private fun showWarningNotification(notificationType: Int) {
-        val placeholder = findViewById<FrameLayout>(R.id.view_warning_notification)
-
-        if (notificationType == NOTIFICATION_NO_ACTION) {
-            val inflatedViewNoButton = layoutInflater.inflate(
-                R.layout.view_notification,
-                placeholder,
-                false
-            )
-            val title = inflatedViewNoButton.findViewById<TextView>(R.id.text_notification_title)
-            val desc = inflatedViewNoButton.findViewById<TextView>(R.id.text_notification_desc)
-
-            title.text = getString(R.string.notification_you_are_entering)
-            desc.text = getString(R.string.notification_cell_info, "5345343", "Indosat")
-
-            placeholder.addView(inflatedViewNoButton)
-        } else {
-            val inflatedViewWithButton = layoutInflater.inflate(
-                R.layout.view_notification_action,
-                placeholder,
-                false
-            )
-            val title = inflatedViewWithButton.findViewById<TextView>(R.id.text_notification_title_with_action)
-            val button = inflatedViewWithButton.findViewById<FrameLayout>(R.id.view_see_can_result)
-
-            title.text = getString(R.string.notification_scanning_has_been_stopped)
-            button.setOnClickListener { Toast.makeText(this, "TEST!", Toast.LENGTH_SHORT).show() }
-
-            placeholder.addView(inflatedViewWithButton)
+    private fun checkForNotification(data: CellScanResult) {
+        if (dataMarkedCells.isEmpty()) {
+            return
         }
 
-        binding.viewWarningNotification.slideUp()
+        val givenParams = dataMarkedCells[0]
 
-        // Auto hide after seconds
-        Handler(Looper.getMainLooper()).postDelayed({
-            binding.viewWarningNotification.removeAllViews()
-            binding.viewWarningNotification.slideDown()
-        }, DELAY_NOTIFICATION)
+        val givenCellId = givenParams.cellId
+        val scannedCellId = DataMapper.generateCellId(data)
+
+        if (!givenCellId.isNullOrEmpty()) {
+            if (givenParams.cellId == scannedCellId) {
+                if (viewModel.currentCellId.value.isNullOrEmpty() || viewModel.currentCellId.value != scannedCellId) {
+                    viewModel.setCurrentCellId(scannedCellId)
+                    data.network.operatorName?.let { viewModel.setCurrentOperatorName(it) }
+                    showNotification(
+                        NOTIFICATION_ENTERING,
+                        givenParams.cellId,
+                        data.network.operatorName
+                    )
+                }
+            } else {
+                if (!viewModel.currentCellId.value.isNullOrEmpty() && viewModel.currentCellId.value != scannedCellId) {
+                    viewModel.setCurrentCellId(scannedCellId)
+                    showNotification(
+                        NOTIFICATION_LEAVING,
+                        givenParams.cellId,
+                        viewModel.currentOperatorName.value
+                    )
+                    data.network.operatorName?.let { viewModel.setCurrentOperatorName(it) }
+                }
+            }
+        }
     }
 
     private fun bindCellScannedData(data: CellScanResult) {
@@ -223,9 +199,6 @@ class ScannerActivity : AppCompatActivity() {
             getString(R.string.text_scanning_in_progress)
         )
 
-        //todo only test the sound. it will be removed soon.
-        SoundHelper.play(this, R.raw.notification)
-
         viewModel.startScanning(this)
     }
 
@@ -249,7 +222,7 @@ class ScannerActivity : AppCompatActivity() {
 
                 viewModel.stopScanning(this@ScannerActivity)
 
-                showWarningNotification(NOTIFICATION_WITH_ACTION)
+                showNotification(NOTIFICATION_WITH_ACTION, null, null)
             }
 
             override fun onCancelClicked() {

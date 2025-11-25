@@ -1,0 +1,104 @@
+package com.app.pillar.ui.view.base
+
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.widget.FrameLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.viewbinding.ViewBinding
+import com.app.pillar.R
+import com.app.pillar.ext.slideDown
+import com.app.pillar.ext.slideUp
+import com.app.pillar.helper.SoundHelper
+
+abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
+
+    private var _binding: VB? = null
+    protected val binding get() = _binding!!
+
+    abstract fun inflateBinding(): VB
+
+    companion object {
+        const val REQUEST_CODE = 1001
+        const val DELAY_NOTIFICATION: Long = 3000
+        const val NOTIFICATION_ENTERING = 0
+        const val NOTIFICATION_LEAVING = 1
+        const val NOTIFICATION_ENTERING_NEIGHBOUR = 2
+        const val NOTIFICATION_WITH_ACTION = 3
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        _binding = inflateBinding()
+        setContentView(binding.root)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        _binding = null
+    }
+
+    private fun playNotification() {
+        SoundHelper.play(this, R.raw.notification)
+    }
+
+    protected fun showNotification(notificationType: Int, param1: String?, param2: String?) {
+        val placeholder = findViewById<FrameLayout>(R.id.view_warning_notification)
+
+        val inflatedViewNoButton = layoutInflater.inflate(
+            R.layout.view_notification,
+            placeholder,
+            false
+        )
+
+        val title = inflatedViewNoButton.findViewById<TextView>(R.id.text_notification_title)
+        val desc = inflatedViewNoButton.findViewById<TextView>(R.id.text_notification_desc)
+
+        if (param1 == null && param2 == null) {
+            if (notificationType == NOTIFICATION_ENTERING_NEIGHBOUR) {
+                title.text = getString(R.string.notification_you_are_entering)
+                desc.text = getString(R.string.notification_you_are_entering_neighbouring_cell)
+
+                placeholder.addView(inflatedViewNoButton)
+            } else {
+                val inflatedViewWithButton = layoutInflater.inflate(
+                    R.layout.view_notification_action,
+                    placeholder,
+                    false
+                )
+                val title = inflatedViewWithButton.findViewById<TextView>(R.id.text_notification_title_with_action)
+                val button = inflatedViewWithButton.findViewById<FrameLayout>(R.id.view_see_can_result)
+
+                title.text = getString(R.string.notification_scanning_has_been_stopped)
+                button.setOnClickListener { Toast.makeText(this, "TEST!", Toast.LENGTH_SHORT).show() }
+
+                placeholder.addView(inflatedViewWithButton)
+            }
+        } else {
+            desc.text = getString(R.string.notification_cell_info, param1, param2)
+
+            if (notificationType == NOTIFICATION_ENTERING) {
+                title.text = getString(R.string.notification_you_are_entering)
+
+                placeholder.addView(inflatedViewNoButton)
+            } else {
+                title.text = getString(R.string.notification_you_are_leaving)
+
+                placeholder.addView(inflatedViewNoButton)
+            }
+        }
+
+        placeholder.slideUp()
+
+        playNotification()
+
+        // Auto hide after seconds
+        Handler(Looper.getMainLooper()).postDelayed({
+            placeholder.removeAllViews()
+            placeholder.slideDown()
+        }, DELAY_NOTIFICATION)
+    }
+
+}
