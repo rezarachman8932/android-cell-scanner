@@ -25,6 +25,12 @@ class ScannerViewModel(
     private val _currentCellId = MutableLiveData<String>()
     val currentCellId: LiveData<String> = _currentCellId
 
+    private val _currentSectorId = MutableLiveData<String>()
+    val currentSectorId: LiveData<String> = _currentSectorId
+
+    private val _currentENodeB = MutableLiveData<String>()
+    val currentENodeB: LiveData<String> = _currentENodeB
+
     private val _currentOperatorName = MutableLiveData<String>()
     val currentOperatorName: LiveData<String> = _currentOperatorName
 
@@ -82,6 +88,26 @@ class ScannerViewModel(
         viewModelScope.launch {
             try {
                 _currentCellId.postValue(cellId)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    fun setCurrentSectorId(sectorId: String) {
+        viewModelScope.launch {
+            try {
+                _currentSectorId.postValue(sectorId)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    fun setCurrentENodeB(eNodeB: String) {
+        viewModelScope.launch {
+            try {
+                _currentENodeB.postValue(eNodeB)
             } catch (e: Exception) {
                 e.printStackTrace()
             }

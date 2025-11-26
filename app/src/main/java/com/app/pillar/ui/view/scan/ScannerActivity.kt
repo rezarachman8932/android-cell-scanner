@@ -98,6 +98,66 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         }
     }
 
+    private fun handleCellIdParam(givenParams: ScanParam, scannedCellId: String, data: CellScanResult) {
+        if (givenParams.cellId == scannedCellId) {
+            if (viewModel.currentCellId.value.isNullOrEmpty() || viewModel.currentCellId.value != scannedCellId) {
+                viewModel.setCurrentCellId(scannedCellId)
+                data.network.operatorName?.let { viewModel.setCurrentOperatorName(it) }
+                showNotification(
+                    NOTIFICATION_ENTERING,
+                    givenParams.cellId,
+                    data.network.operatorName
+                )
+            }
+        } else {
+            if (!viewModel.currentCellId.value.isNullOrEmpty() && viewModel.currentCellId.value != scannedCellId) {
+                showNotification(
+                    NOTIFICATION_LEAVING,
+                    viewModel.currentCellId.value,
+                    viewModel.currentOperatorName.value
+                )
+                viewModel.setCurrentCellId(scannedCellId)
+                data.network.operatorName?.let { viewModel.setCurrentOperatorName(it) }
+            }
+        }
+    }
+
+    private fun handleSectorIdAndENodeBParams(
+        isScannedDataMatched: Boolean,
+        scannedSectorId: String,
+        scannedENodeB: String,
+        scannedCellId: String,
+        data: CellScanResult
+    ) {
+        if (isScannedDataMatched) {
+            if ((viewModel.currentSectorId.value.isNullOrEmpty() && viewModel.currentENodeB.value.isNullOrEmpty()) ||
+                (viewModel.currentSectorId.value != scannedSectorId && viewModel.currentENodeB.value != scannedENodeB)) {
+                viewModel.setCurrentCellId(scannedCellId)
+                viewModel.setCurrentSectorId(scannedSectorId)
+                viewModel.setCurrentENodeB(scannedENodeB)
+                data.network.operatorName?.let { viewModel.setCurrentOperatorName(it) }
+                showNotification(
+                    NOTIFICATION_ENTERING,
+                    scannedCellId,
+                    data.network.operatorName
+                )
+            }
+        } else {
+            if ((!viewModel.currentSectorId.value.isNullOrEmpty() && !viewModel.currentENodeB.value.isNullOrEmpty()) &&
+                (viewModel.currentSectorId.value != scannedSectorId && viewModel.currentENodeB.value != scannedENodeB)) {
+                showNotification(
+                    NOTIFICATION_LEAVING,
+                    viewModel.currentCellId.value,
+                    viewModel.currentOperatorName.value
+                )
+                viewModel.setCurrentCellId(scannedCellId)
+                viewModel.setCurrentSectorId(scannedSectorId)
+                viewModel.setCurrentENodeB(scannedENodeB)
+                data.network.operatorName?.let { viewModel.setCurrentOperatorName(it) }
+            }
+        }
+    }
+
     private fun checkForNotification(data: CellScanResult) {
         if (dataMarkedCells.isEmpty()) {
             return
@@ -108,28 +168,20 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         val givenCellId = givenParams.cellId
         val scannedCellId = DataMapper.generateCellId(data)
 
-        if (!givenCellId.isNullOrEmpty()) {
-            if (givenParams.cellId == scannedCellId) {
-                if (viewModel.currentCellId.value.isNullOrEmpty() || viewModel.currentCellId.value != scannedCellId) {
-                    viewModel.setCurrentCellId(scannedCellId)
-                    data.network.operatorName?.let { viewModel.setCurrentOperatorName(it) }
-                    showNotification(
-                        NOTIFICATION_ENTERING,
-                        givenParams.cellId,
-                        data.network.operatorName
-                    )
-                }
-            } else {
-                if (!viewModel.currentCellId.value.isNullOrEmpty() && viewModel.currentCellId.value != scannedCellId) {
-                    viewModel.setCurrentCellId(scannedCellId)
-                    showNotification(
-                        NOTIFICATION_LEAVING,
-                        givenParams.cellId,
-                        viewModel.currentOperatorName.value
-                    )
-                    data.network.operatorName?.let { viewModel.setCurrentOperatorName(it) }
-                }
-            }
+        val givenSectorId = givenParams.sectorId
+        val scannedSectorId = DataMapper.generateSectorId(data)
+
+        val givenENodeB = givenParams.eNodeB
+        val scannedENodeB = DataMapper.generateENodeB(data)
+
+        val isCellIdParamExists = !givenCellId.isNullOrEmpty()
+        val areSectorIdAndeNodeBExist = !givenSectorId.isNullOrEmpty() && !givenENodeB.isNullOrEmpty()
+        val isScannedDataMatched = givenSectorId == scannedSectorId && givenENodeB == scannedENodeB
+
+        if (isCellIdParamExists) {
+            handleCellIdParam(givenParams, scannedCellId, data)
+        } else if (areSectorIdAndeNodeBExist) {
+            handleSectorIdAndENodeBParams(isScannedDataMatched, scannedSectorId, scannedENodeB, scannedCellId, data)
         }
     }
 
