@@ -204,6 +204,16 @@ class CsvWriterManager(
         }
     }
 
+    private fun addZeroPrefixMNC(mnc: Int?): String {
+        mnc?.let { it ->
+            if (mnc < 10) {
+                val newFormat = "0" + mnc.fmt()
+                return newFormat
+            }
+        }
+        return mnc.fmt()
+    }
+
     private fun CellScanResult.toCsvRow(): List<String> {
         val row = mutableListOf<String>()
 
@@ -230,7 +240,7 @@ class CsvWriterManager(
 
         // NETWORK
         row.add(network.mcc.fmt())
-        row.add(network.mnc.fmt())
+        row.add(addZeroPrefixMNC(network.mnc))
         row.add(network.operatorName.fmt())
         row.add(network.slotId.fmt())
         row.add(network.isDataSlot.fmt())
