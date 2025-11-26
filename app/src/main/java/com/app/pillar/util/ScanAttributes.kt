@@ -12,4 +12,9 @@ object ScanAttributes {
         return rat
     }
 
+    fun generateCellInformation(): MutableList<String> {
+        val rat = mutableListOf("Cell ID", "eNodeB + Sector ID")
+        return rat
+    }
+
 }

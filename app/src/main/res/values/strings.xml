@@ -5,8 +5,9 @@
     <string name="text_scanning_in_progress">Scan in progress..</string>
     <string name="text_scanning_idle">Start scanning</string>
     <string name="text_scanning_view_result">View Scan</string>
-    <string name="text_scan_details">Scan Details</string>
+    <string name="text_mark_manually">Mark Manually</string>
     <string name="text_marked_cell_1">Marked Cell 1</string>
+    <string name="text_marked_cell_2">Marked Cell 2</string>
     <string name="text_rat">RAT*</string>
     <string name="text_operator">Operator*</string>
     <string name="text_cell_information">Cell Information</string>
@@ -15,6 +16,7 @@
     <string name="text_sector_id">Sector ID</string>
     <string name="text_lac_tac">TAC</string>
     <string name="text_add_cell">Add Cell</string>
+    <string name="text_remove_cell">Remove Cell</string>
     <string name="text_skip">Skip</string>
     <string name="text_confirm">Confirm</string>
     <string name="text_cancel">Cancel</string>
