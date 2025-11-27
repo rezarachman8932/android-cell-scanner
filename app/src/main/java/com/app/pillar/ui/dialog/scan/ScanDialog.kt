@@ -10,7 +10,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Spinner
-import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import com.app.pillar.R
 import com.app.pillar.data.scan_search.ScanParam
@@ -28,6 +27,7 @@ class ScanDialog(private val context: Context) {
     companion object {
         const val ERROR_CELL_ID_REQUIRED = 0
         const val ERROR_SECTOR_ID_E_NODE_B_REQUIRED = 1
+        const val ERROR_SAME_OPERATOR = 2
     }
 
     fun showDialog(listener: OnDialogActionListener?) {
@@ -83,10 +83,10 @@ class ScanDialog(private val context: Context) {
 
         var selectedRat: String = ScanAttributes.generateRAT()[0]
         var selectedOperatorName: String = ScanAttributes.generateOperatorsName()[0]
-        var selectedCellInfoIndex: Int = 0
+        var selectedCellInfoIndex = 0
         var selectedRatSecond: String = ScanAttributes.generateRAT()[0]
         var selectedOperatorNameSecond: String = ScanAttributes.generateOperatorsName()[0]
-        var selectedCellInfoIndexSecond: Int = 0
+        var selectedCellInfoIndexSecond = 0
 
         spinnerCellInfo.adapter = cellInfoAdapter
         spinnerCellInfo.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -181,6 +181,7 @@ class ScanDialog(private val context: Context) {
                 if (cellId.isEmpty()) {
                     listener?.onRequireParameterError(ERROR_CELL_ID_REQUIRED)
                     dialog.dismiss()
+                    return@setOnClickListener
                 } else {
                     data.add(ScanParam(
                         selectedRat,
@@ -197,6 +198,7 @@ class ScanDialog(private val context: Context) {
                 if (sectorId.isEmpty() || eNodeB.isEmpty()) {
                     listener?.onRequireParameterError(ERROR_SECTOR_ID_E_NODE_B_REQUIRED)
                     dialog.dismiss()
+                    return@setOnClickListener
                 } else {
                     data.add(ScanParam(
                         selectedRat,
@@ -209,12 +211,19 @@ class ScanDialog(private val context: Context) {
             }
 
             if (viewSecondMarkedCell.isVisible) {
+                if (selectedOperatorName == selectedOperatorNameSecond) {
+                    listener?.onRequireParameterError(ERROR_SAME_OPERATOR)
+                    dialog.dismiss()
+                    return@setOnClickListener
+                }
+
                 if (selectedCellInfoIndexSecond == 0) {
                     val cellId = editCellIdSecond.text.toString()
 
                     if (cellId.isEmpty()) {
                         listener?.onRequireParameterError(ERROR_CELL_ID_REQUIRED)
                         dialog.dismiss()
+                        return@setOnClickListener
                     } else {
                         data.add(ScanParam(
                             selectedRatSecond,
@@ -231,6 +240,7 @@ class ScanDialog(private val context: Context) {
                     if (sectorId.isEmpty() || eNodeB.isEmpty()) {
                         listener?.onRequireParameterError(ERROR_SECTOR_ID_E_NODE_B_REQUIRED)
                         dialog.dismiss()
+                        return@setOnClickListener
                     } else {
                         data.add(ScanParam(
                             selectedRatSecond,

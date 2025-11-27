@@ -321,14 +321,23 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
 
             override fun onSkipClicked() {
                 isOverlayShowing = false
+
                 proceedScanning(mutableListOf())
             }
 
             override fun onRequireParameterError(errorCode: Int) {
-                if (errorCode == ScanDialog.ERROR_CELL_ID_REQUIRED) {
-                    //todo
-                } else if (errorCode == ScanDialog.ERROR_SECTOR_ID_E_NODE_B_REQUIRED) {
-                    //todo
+                isOverlayShowing = false
+
+                when (errorCode) {
+                    ScanDialog.ERROR_CELL_ID_REQUIRED -> {
+                        showSnackBarError(findViewById(R.id.root_layout), getString(R.string.notification_require_cell_id))
+                    }
+                    ScanDialog.ERROR_SECTOR_ID_E_NODE_B_REQUIRED -> {
+                        showSnackBarError(findViewById(R.id.root_layout), getString(R.string.notification_require_sector_id_e_node_b))
+                    }
+                    ScanDialog.ERROR_SAME_OPERATOR -> {
+                        showSnackBarError(findViewById(R.id.root_layout), getString(R.string.notification_same_operator))
+                    }
                 }
             }
         })

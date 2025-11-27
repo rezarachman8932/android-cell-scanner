@@ -31,6 +31,9 @@
     <string name="notification_confirm_to_stop">Are you sure you want to stop the scan?</string>
     <string name="notification_data_does_not_match">The data you entered does not match with your current network operator!</string>
     <string name="notification_change_details">Change Details</string>
+    <string name="notification_require_cell_id">Cell ID is empty!</string>
+    <string name="notification_require_sector_id_e_node_b">Sector ID or ENodeB is empty!</string>
+    <string name="notification_same_operator">The selected operators should be different!</string>
 
     <!-- Permission -->
     <string name="warning_some_permissions_required">Some permissions required to start scanning!</string>

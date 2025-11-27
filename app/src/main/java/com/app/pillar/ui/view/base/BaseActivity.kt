@@ -1,8 +1,10 @@
 package com.app.pillar.ui.view.base
 
+import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -12,6 +14,7 @@ import com.app.pillar.R
 import com.app.pillar.ext.slideDown
 import com.app.pillar.ext.slideUp
 import com.app.pillar.helper.SoundHelper
+import com.google.android.material.snackbar.Snackbar
 
 abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
 
@@ -92,13 +95,19 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
 
         placeholder.slideUp()
 
-        playNotification()
+//        playNotification()
 
         // Auto hide after seconds
         Handler(Looper.getMainLooper()).postDelayed({
             placeholder.removeAllViews()
             placeholder.slideDown()
         }, DELAY_NOTIFICATION)
+    }
+
+    protected fun showSnackBarError(view: View, text: CharSequence) {
+        Snackbar.make(view, text, Snackbar.LENGTH_SHORT)
+            .setBackgroundTint(Color.RED)
+            .show()
     }
 
 }
