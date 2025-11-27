@@ -267,7 +267,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:visibility="gone"
+                    android:visibility="visible"
                     android:layout_marginTop="@dimen/dp_8">
 
                     <TextView
@@ -365,7 +365,7 @@
 
             <FrameLayout
                 android:id="@+id/view_add_cell"
-                android:layout_width="@dimen/dp_140"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_blue_soft_rounded"
                 android:padding="@dimen/dp_16"
@@ -398,7 +398,7 @@
 
             <FrameLayout
                 android:id="@+id/view_remove_cell"
-                android:layout_width="@dimen/dp_140"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_blue_soft_rounded"
                 android:padding="@dimen/dp_16"
@@ -418,7 +418,7 @@
                         android:text="@string/text_remove_cell"
                         android:textColor="@color/black"
                         android:textStyle="bold"
-                        android:layout_gravity="center_horizontal"/>
+                        android:layout_gravity="center_vertical"/>
 
                     <ImageView
                         android:layout_width="wrap_content"

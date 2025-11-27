@@ -29,39 +29,61 @@ class ScanDialog(private val context: Context) {
 
         builder.setView(dialogView)
 
+        // Icon
         val iconClose = dialogView.findViewById<ImageView>(R.id.icon_close)
 
+        // Drop down
         val spinnerRat = dialogView.findViewById<Spinner>(R.id.spinner_rat)
         val spinnerOperator = dialogView.findViewById<Spinner>(R.id.spinner_operator)
         val spinnerCellInfo = dialogView.findViewById<Spinner>(R.id.spinner_cell_information)
+        val spinnerRatSecond = dialogView.findViewById<Spinner>(R.id.spinner_rat_second)
+        val spinnerOperatorSecond = dialogView.findViewById<Spinner>(R.id.spinner_operator_second)
+        val spinnerCellInfoSecond = dialogView.findViewById<Spinner>(R.id.spinner_cell_information_second)
 
+        // Input
         val editCellId = dialogView.findViewById<EditText>(R.id.edit_cell_id)
         val editENodeB = dialogView.findViewById<EditText>(R.id.edit_e_node_b)
         val editSectorId = dialogView.findViewById<EditText>(R.id.edit_sector_id)
+        val editCellIdSecond = dialogView.findViewById<EditText>(R.id.edit_cell_id_second)
+        val editENodeBSecond = dialogView.findViewById<EditText>(R.id.edit_e_node_b_second)
+        val editSectorIdSecond = dialogView.findViewById<EditText>(R.id.edit_sector_id_second)
 
+        // View
         val viewCellId = dialogView.findViewById<LinearLayout>(R.id.view_cell_id)
         val viewENodeBId = dialogView.findViewById<LinearLayout>(R.id.view_e_node_b)
         val viewSectorId = dialogView.findViewById<LinearLayout>(R.id.view_sector_id)
+        val viewSecondMarkedCell = dialogView.findViewById<LinearLayout>(R.id.view_second_marked_cell)
+        val viewCellIdSecond = dialogView.findViewById<LinearLayout>(R.id.view_cell_id_second)
+        val viewENodeBIdSecond = dialogView.findViewById<LinearLayout>(R.id.view_e_node_b_second)
+        val viewSectorIdSecond = dialogView.findViewById<LinearLayout>(R.id.view_sector_id_second)
+
+        // Button
         val viewSkip = dialogView.findViewById<FrameLayout>(R.id.view_skip)
         val viewConfirm = dialogView.findViewById<FrameLayout>(R.id.view_confirm)
         val viewAddCell = dialogView.findViewById<FrameLayout>(R.id.view_add_cell)
         val viewRemoveCell = dialogView.findViewById<FrameLayout>(R.id.view_remove_cell)
-        val viewSecondMarkedCell = dialogView.findViewById<LinearLayout>(R.id.view_second_marked_cell)
 
         val dialog = builder.create()
 
+        // Adapter
         val operatorAdapter = ScanAdapter(context, ScanAttributes.generateOperatorsName())
         val ratAdapter = ScanAdapter(context, ScanAttributes.generateRAT())
         val cellInfoAdapter = ScanAdapter(context, ScanAttributes.generateCellInformation())
+        val operatorAdapterSecond = ScanAdapter(context, ScanAttributes.generateOperatorsName())
+        val ratAdapterSecond = ScanAdapter(context, ScanAttributes.generateRAT())
+        val cellInfoAdapterSecond = ScanAdapter(context, ScanAttributes.generateCellInformation())
 
         var selectedRat: String = ScanAttributes.generateRAT()[0]
         var selectedOperatorName: String = ScanAttributes.generateOperatorsName()[0]
-        var selectedCellInfo1: String = ScanAttributes.generateCellInformation()[0]
+        var selectedCellInfo: String = ScanAttributes.generateCellInformation()[0]
+        var selectedRatSecond: String = ScanAttributes.generateRAT()[0]
+        var selectedOperatorNameSecond: String = ScanAttributes.generateOperatorsName()[0]
+        var selectedCellInfoSecond: String = ScanAttributes.generateCellInformation()[0]
 
         spinnerCellInfo.adapter = cellInfoAdapter
         spinnerCellInfo.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
-                selectedCellInfo1 = ScanAttributes.generateCellInformation()[position]
+                selectedCellInfo = ScanAttributes.generateCellInformation()[position]
 
                 if (position == 0) {
                     viewCellId.visibility = View.VISIBLE
@@ -77,6 +99,25 @@ class ScanDialog(private val context: Context) {
             override fun onNothingSelected(parent: AdapterView<*>) {}
         }
 
+        spinnerCellInfoSecond.adapter = cellInfoAdapterSecond
+        spinnerCellInfoSecond.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
+                selectedCellInfoSecond = ScanAttributes.generateCellInformation()[position]
+
+                if (position == 0) {
+                    viewCellIdSecond.visibility = View.VISIBLE
+                    viewENodeBIdSecond.visibility = View.GONE
+                    viewSectorIdSecond.visibility = View.GONE
+                } else {
+                    viewCellIdSecond.visibility = View.GONE
+                    viewENodeBIdSecond.visibility = View.VISIBLE
+                    viewSectorIdSecond.visibility = View.VISIBLE
+                }
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>) {}
+        }
+
         spinnerOperator.adapter = operatorAdapter
         spinnerOperator.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
@@ -86,10 +127,28 @@ class ScanDialog(private val context: Context) {
             override fun onNothingSelected(parent: AdapterView<*>) {}
         }
 
+        spinnerOperatorSecond.adapter = operatorAdapterSecond
+        spinnerOperatorSecond.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
+                selectedOperatorNameSecond = ScanAttributes.generateOperatorsName()[position]
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>) {}
+        }
+
         spinnerRat.adapter = ratAdapter
         spinnerRat.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
                 selectedRat = ScanAttributes.generateRAT()[position]
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>) {}
+        }
+
+        spinnerRatSecond.adapter = ratAdapterSecond
+        spinnerRatSecond.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
+                selectedRatSecond = ScanAttributes.generateRAT()[position]
             }
 
             override fun onNothingSelected(parent: AdapterView<*>) {}
