@@ -10,6 +10,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Spinner
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
 import com.app.pillar.R
 import com.app.pillar.data.scan_search.ScanParam
 import com.app.pillar.util.ScanAttributes
@@ -20,6 +22,12 @@ class ScanDialog(private val context: Context) {
         fun onConfirmClicked(dataList: MutableList<ScanParam>)
         fun onCloseClicked()
         fun onSkipClicked()
+        fun onRequireParameterError(errorCode: Int)
+    }
+
+    companion object {
+        const val ERROR_CELL_ID_REQUIRED = 0
+        const val ERROR_SECTOR_ID_E_NODE_B_REQUIRED = 1
     }
 
     fun showDialog(listener: OnDialogActionListener?) {
@@ -75,17 +83,17 @@ class ScanDialog(private val context: Context) {
 
         var selectedRat: String = ScanAttributes.generateRAT()[0]
         var selectedOperatorName: String = ScanAttributes.generateOperatorsName()[0]
-        var selectedCellInfo: String = ScanAttributes.generateCellInformation()[0]
+        var selectedCellInfoIndex: Int = 0
         var selectedRatSecond: String = ScanAttributes.generateRAT()[0]
         var selectedOperatorNameSecond: String = ScanAttributes.generateOperatorsName()[0]
-        var selectedCellInfoSecond: String = ScanAttributes.generateCellInformation()[0]
+        var selectedCellInfoIndexSecond: Int = 0
 
         spinnerCellInfo.adapter = cellInfoAdapter
         spinnerCellInfo.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
-                selectedCellInfo = ScanAttributes.generateCellInformation()[position]
+                selectedCellInfoIndex = position
 
-                if (position == 0) {
+                if (selectedCellInfoIndex == 0) {
                     viewCellId.visibility = View.VISIBLE
                     viewENodeBId.visibility = View.GONE
                     viewSectorId.visibility = View.GONE
@@ -102,9 +110,9 @@ class ScanDialog(private val context: Context) {
         spinnerCellInfoSecond.adapter = cellInfoAdapterSecond
         spinnerCellInfoSecond.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
-                selectedCellInfoSecond = ScanAttributes.generateCellInformation()[position]
+                selectedCellInfoIndexSecond = position
 
-                if (position == 0) {
+                if (selectedCellInfoIndexSecond == 0) {
                     viewCellIdSecond.visibility = View.VISIBLE
                     viewENodeBIdSecond.visibility = View.GONE
                     viewSectorIdSecond.visibility = View.GONE
@@ -166,13 +174,75 @@ class ScanDialog(private val context: Context) {
 
         viewConfirm.setOnClickListener {
             val data = mutableListOf<ScanParam>()
-            data.add(ScanParam(
-                selectedRat,
-                selectedOperatorName,
-                editCellId.text.toString(),
-                editENodeB.text.toString(),
-                editSectorId.text.toString()
-            ))
+
+            if (selectedCellInfoIndex == 0) {
+                val cellId = editCellId.text.toString()
+
+                if (cellId.isEmpty()) {
+                    listener?.onRequireParameterError(ERROR_CELL_ID_REQUIRED)
+                    dialog.dismiss()
+                } else {
+                    data.add(ScanParam(
+                        selectedRat,
+                        selectedOperatorName,
+                        cellId,
+                        "",
+                        ""
+                    ))
+                }
+            } else {
+                val sectorId = editSectorId.text.toString()
+                val eNodeB = editENodeB.text.toString()
+
+                if (sectorId.isEmpty() || eNodeB.isEmpty()) {
+                    listener?.onRequireParameterError(ERROR_SECTOR_ID_E_NODE_B_REQUIRED)
+                    dialog.dismiss()
+                } else {
+                    data.add(ScanParam(
+                        selectedRat,
+                        selectedOperatorName,
+                        "",
+                        eNodeB,
+                        sectorId
+                    ))
+                }
+            }
+
+            if (viewSecondMarkedCell.isVisible) {
+                if (selectedCellInfoIndexSecond == 0) {
+                    val cellId = editCellIdSecond.text.toString()
+
+                    if (cellId.isEmpty()) {
+                        listener?.onRequireParameterError(ERROR_CELL_ID_REQUIRED)
+                        dialog.dismiss()
+                    } else {
+                        data.add(ScanParam(
+                            selectedRatSecond,
+                            selectedOperatorNameSecond,
+                            cellId,
+                            "",
+                            ""
+                        ))
+                    }
+                } else {
+                    val sectorId = editSectorIdSecond.text.toString()
+                    val eNodeB = editENodeBSecond.text.toString()
+
+                    if (sectorId.isEmpty() || eNodeB.isEmpty()) {
+                        listener?.onRequireParameterError(ERROR_SECTOR_ID_E_NODE_B_REQUIRED)
+                        dialog.dismiss()
+                    } else {
+                        data.add(ScanParam(
+                            selectedRatSecond,
+                            selectedOperatorNameSecond,
+                            "",
+                            eNodeB,
+                            sectorId
+                        ))
+                    }
+                }
+            }
+
             listener?.onConfirmClicked(data)
             dialog.dismiss()
         }

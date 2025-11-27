@@ -163,25 +163,25 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             return
         }
 
-        val givenParams = dataMarkedCells[0]
+        for (givenParam in dataMarkedCells) {
+            val givenCellId = givenParam.cellId
+            val scannedCellId = DataMapper.generateCellId(data)
 
-        val givenCellId = givenParams.cellId
-        val scannedCellId = DataMapper.generateCellId(data)
+            val givenSectorId = givenParam.sectorId
+            val scannedSectorId = DataMapper.generateSectorId(data)
 
-        val givenSectorId = givenParams.sectorId
-        val scannedSectorId = DataMapper.generateSectorId(data)
+            val givenENodeB = givenParam.eNodeB
+            val scannedENodeB = DataMapper.generateENodeB(data)
 
-        val givenENodeB = givenParams.eNodeB
-        val scannedENodeB = DataMapper.generateENodeB(data)
+            val isCellIdParamExists = !givenCellId.isNullOrEmpty()
+            val areSectorIdAndeNodeBExist = !givenSectorId.isNullOrEmpty() && !givenENodeB.isNullOrEmpty()
+            val isScannedDataMatched = givenSectorId == scannedSectorId && givenENodeB == scannedENodeB
 
-        val isCellIdParamExists = !givenCellId.isNullOrEmpty()
-        val areSectorIdAndeNodeBExist = !givenSectorId.isNullOrEmpty() && !givenENodeB.isNullOrEmpty()
-        val isScannedDataMatched = givenSectorId == scannedSectorId && givenENodeB == scannedENodeB
-
-        if (isCellIdParamExists) {
-            handleCellIdParam(givenParams, scannedCellId, data)
-        } else if (areSectorIdAndeNodeBExist) {
-            handleSectorIdAndENodeBParams(isScannedDataMatched, scannedSectorId, scannedENodeB, scannedCellId, data)
+            if (isCellIdParamExists) {
+                handleCellIdParam(givenParam, scannedCellId, data)
+            } else if (areSectorIdAndeNodeBExist) {
+                handleSectorIdAndENodeBParams(isScannedDataMatched, scannedSectorId, scannedENodeB, scannedCellId, data)
+            }
         }
     }
 
@@ -322,6 +322,14 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             override fun onSkipClicked() {
                 isOverlayShowing = false
                 proceedScanning(mutableListOf())
+            }
+
+            override fun onRequireParameterError(errorCode: Int) {
+                if (errorCode == ScanDialog.ERROR_CELL_ID_REQUIRED) {
+                    //todo
+                } else if (errorCode == ScanDialog.ERROR_SECTOR_ID_E_NODE_B_REQUIRED) {
+                    //todo
+                }
             }
         })
     }
