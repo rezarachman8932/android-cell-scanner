@@ -55,7 +55,7 @@ class UploadWorker(
             ftp.setFileType(FTPClient.BINARY_FILE_TYPE)
 
             // Upload to a temp name to avoid partially visible files on server
-            val tmpName = "${file.name}.uploading"
+            val tmpName = "${file.name}"
 
             val totalBytes = file.length()
             var uploadedBytes = 0L

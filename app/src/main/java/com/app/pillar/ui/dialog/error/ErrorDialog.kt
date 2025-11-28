@@ -20,7 +20,9 @@ class ErrorDialog(private val context: Context) {
         builder.setView(dialogView)
 
         val button = dialogView.findViewById<FrameLayout>(R.id.view_change_detail_scan)
-        val dialog = builder.create()
+        val dialog = builder
+            .setCancelable(false)
+            .create()
 
         button.setOnClickListener {
             listener?.onButtonClicked()

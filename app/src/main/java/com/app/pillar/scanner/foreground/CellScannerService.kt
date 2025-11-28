@@ -163,7 +163,7 @@ class CellScannerService : Service(), KoinComponent {
             var latestAccuracy: Float? = null
 
             locJob = launch {
-                locationProvider.locationFlow(1000L).collect { loc ->
+                locationProvider.locationFlow(2000L).collect { loc ->
                     latestLocation = loc
                     latestLatLng = LatLng(loc.latitude, loc.longitude)
                     latestAccuracy = loc.accuracy
@@ -175,7 +175,7 @@ class CellScannerService : Service(), KoinComponent {
 
             scanJob = launch {
                 Log.i(packageName, "Start scanning scan job launch...")
-                cellScanner.scanFlow(1000L).collect { towers ->
+                cellScanner.scanFlow(2000L).collect { towers ->
                     val now = System.currentTimeMillis()
 
                     Log.i(packageName, "Start scanning scan towers...")

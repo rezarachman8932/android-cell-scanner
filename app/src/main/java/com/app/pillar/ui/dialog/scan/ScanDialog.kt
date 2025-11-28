@@ -71,7 +71,9 @@ class ScanDialog(private val context: Context) {
         val viewAddCell = dialogView.findViewById<FrameLayout>(R.id.view_add_cell)
         val viewRemoveCell = dialogView.findViewById<FrameLayout>(R.id.view_remove_cell)
 
-        val dialog = builder.create()
+        val dialog = builder
+            .setCancelable(false)
+            .create()
 
         // Adapter
         val operatorAdapter = ScanAdapter(context, ScanAttributes.generateOperatorsName())

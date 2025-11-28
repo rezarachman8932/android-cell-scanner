@@ -23,7 +23,9 @@ class ConfirmationDialog(private val context: Context) {
         val buttonCancel = dialogView.findViewById<FrameLayout>(R.id.view_cancel_scan)
         val buttonConfirm = dialogView.findViewById<FrameLayout>(R.id.view_confirm_stop_scan)
 
-        val dialog = builder.create()
+        val dialog = builder
+            .setCancelable(false)
+            .create()
 
         buttonCancel.setOnClickListener {
             listener?.onCancelClicked()

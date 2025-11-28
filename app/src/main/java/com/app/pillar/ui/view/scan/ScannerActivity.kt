@@ -47,8 +47,6 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         checkPermission()
 
         setupHeaderListeners()
-
-        onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
     }
 
     override fun onStart() {
@@ -76,22 +74,6 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
 
         // Observe scan detail from overlay
         observeScanDetailSearch()
-    }
-
-    private val onBackPressedCallback = object : OnBackPressedCallback(true) {
-        override fun handleOnBackPressed() {
-            if (isOverlayShowing) {
-                isOverlayShowing = false
-            }
-
-            if (isErrorOverlayShowing) {
-                isErrorOverlayShowing = false
-            }
-
-            if (isConfirmationOverlayShowing) {
-                isConfirmationOverlayShowing = false
-            }
-        }
     }
 
     override fun onRequestPermissionsResult(
