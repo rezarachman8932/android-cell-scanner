@@ -37,6 +37,15 @@ class ScannerViewModel(
     private val _mnc1 = MutableLiveData<Int?>()
     val getMNC1: LiveData<Int?> = _mnc1
 
+    fun resetParameters() {
+        _scanDetailParam.value = mutableListOf()
+        _currentCellId.value = ""
+        _currentSectorId.value = ""
+        _currentENodeB.value = ""
+        _currentOperatorName.value = ""
+        _mnc1.value = null
+    }
+
     fun startScanning(context: Context, rotateMs: Long = 15_000L) {
         viewModelScope.launch {
             try {

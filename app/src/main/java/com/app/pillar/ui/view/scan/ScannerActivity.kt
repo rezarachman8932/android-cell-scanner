@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.lifecycleScope
 import com.app.pillar.R
@@ -46,6 +47,8 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         checkPermission()
 
         setupHeaderListeners()
+
+        onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
     }
 
     override fun onStart() {
@@ -73,6 +76,22 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
 
         // Observe scan detail from overlay
         observeScanDetailSearch()
+    }
+
+    private val onBackPressedCallback = object : OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+            if (isOverlayShowing) {
+                isOverlayShowing = false
+            }
+
+            if (isErrorOverlayShowing) {
+                isErrorOverlayShowing = false
+            }
+
+            if (isConfirmationOverlayShowing) {
+                isConfirmationOverlayShowing = false
+            }
+        }
     }
 
     override fun onRequestPermissionsResult(
@@ -273,6 +292,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
                 )
 
                 viewModel.stopScanning(this@ScannerActivity)
+                viewModel.resetParameters()
 
                 showNotification(NOTIFICATION_WITH_ACTION, null, null)
             }
@@ -367,4 +387,3 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     }
 
 }
-
