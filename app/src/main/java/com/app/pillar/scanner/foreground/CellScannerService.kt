@@ -6,6 +6,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.location.Location
+import android.location.LocationManager
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
@@ -163,7 +164,7 @@ class CellScannerService : Service(), KoinComponent {
             var latestAccuracy: Float? = null
 
             locJob = launch {
-                locationProvider.locationFlow(2000L).collect { loc ->
+                locationProvider.locationFlow(1000).collect { loc ->
                     latestLocation = loc
                     latestLatLng = LatLng(loc.latitude, loc.longitude)
                     latestAccuracy = loc.accuracy
@@ -175,7 +176,7 @@ class CellScannerService : Service(), KoinComponent {
 
             scanJob = launch {
                 Log.i(packageName, "Start scanning scan job launch...")
-                cellScanner.scanFlow(2000L).collect { towers ->
+                cellScanner.scanFlow(1000).collect { towers ->
                     val now = System.currentTimeMillis()
 
                     Log.i(packageName, "Start scanning scan towers...")
@@ -206,7 +207,7 @@ class CellScannerService : Service(), KoinComponent {
                         speedMs = latestLocation?.speed?.toDouble(),
                         altitudeM = latestLocation?.altitude,
                         accuracyM = latestAccuracy?.toDouble(),
-                        isOutdoor = latestLocation?.accuracy?.let { it < 30 }
+                        isOutdoor = latestLocation?.let { loc -> loc.accuracy < 8 && loc.provider == LocationManager.GPS_PROVIDER }
                     )
 
                     val result = CellScanResult(

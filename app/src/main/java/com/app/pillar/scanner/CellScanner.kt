@@ -9,6 +9,7 @@ import android.telephony.CellInfoGsm
 import android.telephony.CellInfoLte
 import android.telephony.CellInfoNr
 import android.telephony.CellInfoWcdma
+import android.telephony.CellSignalStrengthLte
 import android.telephony.CellSignalStrengthNr
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
@@ -99,7 +100,7 @@ class CellScanner(private val context: Context) {
             when (info) {
                 is CellInfoLte -> {
                     val id = info.cellIdentity
-                    val s = info.cellSignalStrength
+                    val s = info.cellSignalStrength as CellSignalStrengthLte
                     CellTowerInfo(
                         type = "LTE",
                         isServing = info.isRegistered,

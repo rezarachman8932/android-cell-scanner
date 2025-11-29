@@ -204,6 +204,10 @@ class CsvWriterManager(
         }
     }
 
+    private fun convertNull(number: Int?): String {
+        return number?.toString() ?: "-"
+    }
+
     private fun addZeroPrefixMNC(mnc: Int?): String {
         mnc?.let { it ->
             if (mnc < 10) {
@@ -256,8 +260,8 @@ class CsvWriterManager(
         row.add(lte.ecellid.fmt())
         row.add(lte.earfcn.fmt())
         row.add(lte.lteBand.fmt())
-        row.add(lte.rsrp.fmt())
-        row.add(lte.rsrq.fmt())
+        row.add(convertNull(lte.rsrp))
+        row.add(convertNull(lte.rsrq))
         row.add(lte.sinr.fmt())
         row.add(lte.cqi.fmt())
         row.add(lte.nci.fmt())
@@ -269,8 +273,8 @@ class CsvWriterManager(
         row.add(nr.nrArfcn.fmt())
         row.add(nr.nrBand.fmt())
         row.add(nr.nrPci.fmt())
-        row.add(nr.ssRsrp.fmt())
-        row.add(nr.ssRsrq.fmt())
+        row.add(convertNull(nr.ssRsrp))
+        row.add(convertNull(nr.ssRsrq))
         row.add(nr.ssSinr.fmt())
 
         // LTE neighbors: up to 12 sets

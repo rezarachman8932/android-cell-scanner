@@ -33,8 +33,8 @@ class LocationProvider(private val context: Context) {
      * Caller must have granted location permission.
      */
     @SuppressLint("MissingPermission")
-    fun locationFlow(intervalMs: Long = 3000L): Flow<Location> = callbackFlow {
-        val request = LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, intervalMs).build()
+    fun locationFlow(intervalMs: Long = 1000L): Flow<Location> = callbackFlow {
+        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMs).build()
         val callback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
                 for (loc in result.locations) trySend(loc)
