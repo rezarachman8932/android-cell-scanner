@@ -1,7 +1,7 @@
 package com.app.pillar.data.repository
 
 import android.os.Environment
-import com.app.pillar.domain.model.SessionItem
+import com.app.pillar.domain.model.scan.SessionItem
 import com.app.pillar.domain.repository.SessionRepository
 import java.io.File
 

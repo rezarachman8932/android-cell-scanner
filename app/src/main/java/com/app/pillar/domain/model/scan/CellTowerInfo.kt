@@ -1,4 +1,4 @@
-package com.app.pillar.domain.model
+package com.app.pillar.domain.model.scan
 
 data class CellTowerInfo(
     val type: String,       // LTE, NR, GSM, WCDMA, etc.

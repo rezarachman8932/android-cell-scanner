@@ -5,8 +5,8 @@ import android.os.Build
 import android.os.Environment
 import android.util.Log
 import androidx.annotation.RequiresApi
-import com.app.pillar.domain.model.CellScanResult
-import com.app.pillar.domain.model.WcdmaInfo
+import com.app.pillar.domain.model.scan.CellScanResult
+import com.app.pillar.domain.model.scan.WcdmaInfo
 import com.app.pillar.helper.CsvHelper
 import com.app.pillar.util.TimeFormatter
 import kotlinx.coroutines.CoroutineScope

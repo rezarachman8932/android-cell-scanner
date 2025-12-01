@@ -20,6 +20,9 @@
     <string name="text_skip">Skip</string>
     <string name="text_confirm">Confirm</string>
     <string name="text_cancel">Cancel</string>
+    <string name="text_username">Username</string>
+    <string name="text_password">Password</string>
+    <string name="text_login">Log In</string>
 
     <!-- Notification -->
     <string name="notification_you_are_entering">You are entering</string>

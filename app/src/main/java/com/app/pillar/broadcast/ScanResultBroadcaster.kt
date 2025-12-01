@@ -1,6 +1,6 @@
 package com.app.pillar.broadcast
 
-import com.app.pillar.domain.model.CellScanResult
+import com.app.pillar.domain.model.scan.CellScanResult
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 

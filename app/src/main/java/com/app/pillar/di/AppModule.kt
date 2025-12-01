@@ -8,8 +8,8 @@ import com.app.pillar.data.repository.SessionRepositoryImpl
 import com.app.pillar.domain.repository.CellScannerRepository
 import com.app.pillar.domain.repository.ConfigRepository
 import com.app.pillar.domain.repository.SessionRepository
-import com.app.pillar.domain.usecase.StartScanningUseCase
-import com.app.pillar.domain.usecase.StopScanningUseCase
+import com.app.pillar.domain.usecase.scan.StartScanningUseCase
+import com.app.pillar.domain.usecase.scan.StopScanningUseCase
 import com.app.pillar.domain.usecase.csv.GetFileSessionUseCase
 import com.app.pillar.domain.usecase.sim.GetSimModeUseCase
 import com.app.pillar.domain.usecase.sim.SetSimModeUseCase

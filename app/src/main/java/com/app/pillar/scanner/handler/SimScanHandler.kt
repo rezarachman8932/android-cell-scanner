@@ -7,15 +7,15 @@ import android.telephony.SubscriptionManager
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
-import com.app.pillar.domain.model.CellScanResult
-import com.app.pillar.domain.model.GsmInfo
-import com.app.pillar.domain.model.GsmNeighbor
-import com.app.pillar.domain.model.LteInfo
-import com.app.pillar.domain.model.LteNeighbor
-import com.app.pillar.domain.model.NeighborInfo
-import com.app.pillar.domain.model.NrInfo
-import com.app.pillar.domain.model.NrNeighbor
-import com.app.pillar.domain.model.WcdmaInfo
+import com.app.pillar.domain.model.scan.CellScanResult
+import com.app.pillar.domain.model.scan.GsmInfo
+import com.app.pillar.domain.model.scan.GsmNeighbor
+import com.app.pillar.domain.model.scan.LteInfo
+import com.app.pillar.domain.model.scan.LteNeighbor
+import com.app.pillar.domain.model.scan.NeighborInfo
+import com.app.pillar.domain.model.scan.NrInfo
+import com.app.pillar.domain.model.scan.NrNeighbor
+import com.app.pillar.domain.model.scan.WcdmaInfo
 import com.app.pillar.scanner.CellScanner
 
 /**

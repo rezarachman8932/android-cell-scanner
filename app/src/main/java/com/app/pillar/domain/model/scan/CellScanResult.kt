@@ -1,4 +1,4 @@
-package com.app.pillar.domain.model
+package com.app.pillar.domain.model.scan
 
 /**
  * Grouped model for scanning results.

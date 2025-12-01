@@ -1,7 +1,7 @@
 package com.app.pillar.scanner.collector
 
 import android.Manifest
-import com.app.pillar.domain.model.NetworkInfo
+import com.app.pillar.domain.model.scan.NetworkInfo
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities

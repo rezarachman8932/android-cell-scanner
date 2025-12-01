@@ -6,7 +6,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.app.pillar.R
-import com.app.pillar.domain.model.SessionItem
+import com.app.pillar.domain.model.scan.SessionItem
 
 class SessionListAdapter(
     private var items: List<SessionItem>

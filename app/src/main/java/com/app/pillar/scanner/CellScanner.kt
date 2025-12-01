@@ -15,7 +15,7 @@ import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.annotation.RequiresApi
-import com.app.pillar.domain.model.CellTowerInfo
+import com.app.pillar.domain.model.scan.CellTowerInfo
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow

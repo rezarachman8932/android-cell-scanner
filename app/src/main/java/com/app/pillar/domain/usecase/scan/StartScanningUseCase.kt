@@ -1,4 +1,4 @@
-package com.app.pillar.domain.usecase
+package com.app.pillar.domain.usecase.scan
 
 import android.content.Context
 import com.app.pillar.domain.repository.CellScannerRepository

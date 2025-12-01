@@ -7,7 +7,7 @@ import android.provider.Settings.Secure
 import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.annotation.RequiresApi
-import com.app.pillar.domain.model.DeviceInfo
+import com.app.pillar.domain.model.scan.DeviceInfo
 
 class DeviceInfoCollector(private val context: Context) {
 

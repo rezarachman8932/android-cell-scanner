@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
-import com.app.pillar.domain.model.BatteryInfo
+import com.app.pillar.domain.model.scan.BatteryInfo
 
 class BatteryInfoCollector(private val context: Context) {
 

@@ -6,8 +6,8 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.pillar.data.scan_search.ScanParam
-import com.app.pillar.domain.usecase.StartScanningUseCase
-import com.app.pillar.domain.usecase.StopScanningUseCase
+import com.app.pillar.domain.usecase.scan.StartScanningUseCase
+import com.app.pillar.domain.usecase.scan.StopScanningUseCase
 import com.app.pillar.scanner.foreground.CellScannerService
 import kotlinx.coroutines.launch
 

@@ -1,4 +1,4 @@
-package com.app.pillar.domain.model
+package com.app.pillar.domain.model.scan
 
 data class NeighborInfo(
     // LTE neighbors: up to 12 entries

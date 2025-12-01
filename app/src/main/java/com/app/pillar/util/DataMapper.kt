@@ -1,6 +1,6 @@
 package com.app.pillar.util
 
-import com.app.pillar.domain.model.CellScanResult
+import com.app.pillar.domain.model.scan.CellScanResult
 
 object DataMapper {
 

@@ -24,4 +24,16 @@ class ConfigRepositoryImpl(
         return prefs.getBoolean(PreferenceConfig.KEY_SIM_MODE_IS_MULTIPLE, false)
     }
 
+    override fun saveToken(token: String) {
+        prefs.edit().putString(PreferenceConfig.ACCESS_TOKEN, token).apply()
+    }
+
+    override fun getToken(): String? {
+        return prefs.getString(PreferenceConfig.ACCESS_TOKEN, null)
+    }
+
+    override fun clearToken() {
+        prefs.edit().remove(PreferenceConfig.ACCESS_TOKEN).apply()
+    }
+
 }

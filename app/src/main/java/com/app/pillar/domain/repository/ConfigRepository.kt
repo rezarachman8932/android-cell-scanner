@@ -16,4 +16,8 @@ interface ConfigRepository {
      * Return the configured sim-mode. Default should be false (single SIM).
      */
     fun isSimModeMultiple(): Boolean
+
+    fun saveToken(token: String)
+    fun getToken(): String?
+    fun clearToken()
 }

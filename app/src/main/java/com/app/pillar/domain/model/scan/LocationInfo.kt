@@ -1,4 +1,4 @@
-package com.app.pillar.domain.model
+package com.app.pillar.domain.model.scan
 
 data class LocationInfo(
     var latitude: Double? = null,

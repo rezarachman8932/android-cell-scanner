@@ -6,14 +6,13 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.lifecycleScope
 import com.app.pillar.R
 import com.app.pillar.broadcast.ScanResultBroadcaster
 import com.app.pillar.data.scan_search.ScanParam
 import com.app.pillar.databinding.ActivityScannerBinding
-import com.app.pillar.domain.model.CellScanResult
+import com.app.pillar.domain.model.scan.CellScanResult
 import com.app.pillar.helper.PermissionHelper
 import com.app.pillar.helper.SimInfoHelper
 import com.app.pillar.ui.dialog.confirmation.ConfirmationDialog
