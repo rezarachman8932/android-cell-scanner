@@ -1,16 +1,21 @@
 package com.app.pillar.di
 
 import android.telephony.TelephonyManager
+import com.app.pillar.data.api.APIService
 import com.app.pillar.data.config.FtpConfig
 import com.app.pillar.data.repository.CellScannerRepositoryImpl
 import com.app.pillar.data.repository.ConfigRepositoryImpl
+import com.app.pillar.data.repository.LoginRepositoryImpl
 import com.app.pillar.data.repository.SessionRepositoryImpl
 import com.app.pillar.domain.repository.CellScannerRepository
 import com.app.pillar.domain.repository.ConfigRepository
+import com.app.pillar.domain.repository.LoginRepository
 import com.app.pillar.domain.repository.SessionRepository
+import com.app.pillar.domain.service.UserManagementService
 import com.app.pillar.domain.usecase.scan.StartScanningUseCase
 import com.app.pillar.domain.usecase.scan.StopScanningUseCase
 import com.app.pillar.domain.usecase.csv.GetFileSessionUseCase
+import com.app.pillar.domain.usecase.login.LoginUseCase
 import com.app.pillar.domain.usecase.sim.GetSimModeUseCase
 import com.app.pillar.domain.usecase.sim.SetSimModeUseCase
 import com.app.pillar.scanner.CellScanner
@@ -20,6 +25,7 @@ import com.app.pillar.scanner.collector.NetworkInfoCollector
 import com.app.pillar.scanner.foreground.LocationProvider
 import com.app.pillar.scanner.foreground.UploadScheduler
 import com.app.pillar.scanner.handler.SimScanHandler
+import com.app.pillar.ui.view.login.LoginViewModel
 import com.app.pillar.ui.view.scan.ScannerViewModel
 import com.app.pillar.ui.view.session.SessionViewModel
 import com.app.pillar.ui.view.setting.SettingViewModel
@@ -57,10 +63,14 @@ val appModule = module {
         )
     }
 
+    // API
+    single { APIService.create<UserManagementService>(get()) }
+
     // Repository
     single<CellScannerRepository> { CellScannerRepositoryImpl() }
     single<ConfigRepository> { ConfigRepositoryImpl(androidContext()) }
     single<SessionRepository> { SessionRepositoryImpl() }
+    single<LoginRepository> { LoginRepositoryImpl(get()) }
 
     // Use Cases
     factory { StartScanningUseCase(get()) }
@@ -68,9 +78,11 @@ val appModule = module {
     factory { GetSimModeUseCase(get()) }
     factory { SetSimModeUseCase(get()) }
     factory { GetFileSessionUseCase(get()) }
+    factory { LoginUseCase(get(), get()) }
 
     // ViewModel
     viewModel { ScannerViewModel(get(), get()) }
     viewModel { SettingViewModel(get(), get()) }
     viewModel { SessionViewModel(get()) }
+    viewModel { LoginViewModel(get()) }
 }
