@@ -3,18 +3,18 @@ package com.app.pillar.ui.view.scan
 import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.pillar.data.scan_search.ScanParam
 import com.app.pillar.domain.usecase.scan.StartScanningUseCase
 import com.app.pillar.domain.usecase.scan.StopScanningUseCase
 import com.app.pillar.scanner.foreground.CellScannerService
+import com.app.pillar.ui.view.base.BaseViewModel
 import kotlinx.coroutines.launch
 
 class ScannerViewModel(
     private val startScanningUseCase: StartScanningUseCase,
     private val stopScanningUseCase: StopScanningUseCase
-) : ViewModel() {
+) : BaseViewModel() {
 
     private val _isScanning = MutableLiveData(false)
     val isScanning: LiveData<Boolean> get() = _isScanning
