@@ -49,6 +49,14 @@ class CsvWriterManager(
 
     @RequiresApi(Build.VERSION_CODES.O)
     fun writeRecord(r: CellScanResult) {
+        val skipRecord =
+            r.lte.eci == null ||
+                    r.lte.eci == Long.MAX_VALUE ||
+                    r.lte.eci == Int.MAX_VALUE.toLong()
+        if (skipRecord) {
+            return
+        }
+
         if (r.location.latitude == null || r.location.longitude == null) {
             Log.i(context.packageName, "Skipping write — location not yet available")
             return
