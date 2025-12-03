@@ -11,7 +11,7 @@ import com.app.pillar.domain.repository.CellScannerRepository
 import com.app.pillar.domain.repository.ConfigRepository
 import com.app.pillar.domain.repository.LoginRepository
 import com.app.pillar.domain.repository.SessionRepository
-import com.app.pillar.domain.service.UserManagementService
+import com.app.pillar.domain.service.UserAPIService
 import com.app.pillar.domain.usecase.scan.StartScanningUseCase
 import com.app.pillar.domain.usecase.scan.StopScanningUseCase
 import com.app.pillar.domain.usecase.csv.GetFileSessionUseCase
@@ -63,13 +63,13 @@ val appModule = module {
         )
     }
 
-    // API
-    single { APIService.create<UserManagementService>(get()) }
-
     // Repository
     single<CellScannerRepository> { CellScannerRepositoryImpl() }
     single<ConfigRepository> { ConfigRepositoryImpl(androidContext()) }
     single<SessionRepository> { SessionRepositoryImpl() }
+
+    // API
+    single { APIService.create<UserAPIService>(get()) }
     single<LoginRepository> { LoginRepositoryImpl(get()) }
 
     // Use Cases

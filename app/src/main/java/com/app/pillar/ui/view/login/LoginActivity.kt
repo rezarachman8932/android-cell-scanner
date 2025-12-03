@@ -1,6 +1,7 @@
 package com.app.pillar.ui.view.login
 
 import android.os.Bundle
+import android.util.Log
 import com.app.pillar.databinding.ActivityLoginBinding
 import com.app.pillar.domain.model.login.LoginRequest
 import com.app.pillar.ui.view.base.BaseActivity
@@ -16,6 +17,14 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        viewModel.isLoading.observe(this) {
+            Log.i(packageName, "LOADING BEREEES!!!")
+        }
+
+        viewModel.isSucceedLogin.observe(this) {
+            Log.i(packageName, "SUKSES LOGIN!!!")
+        }
 
         setupViewHandler()
     }

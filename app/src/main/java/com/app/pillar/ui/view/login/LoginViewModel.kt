@@ -16,7 +16,12 @@ class LoginViewModel(
     private val _succeedLogin = MutableLiveData(false)
     val isSucceedLogin: LiveData<Boolean> = _succeedLogin
 
+    private val _loading = MutableLiveData(false)
+    val isLoading: LiveData<Boolean> = _loading
+
     fun login(request: LoginRequest) {
+        _loading.postValue(true)
+
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val response = loginUseCase.login(request)
@@ -32,6 +37,8 @@ class LoginViewModel(
                 throwable.printStackTrace()
             }
         }
+
+        _loading.postValue(false)
     }
 
 }
