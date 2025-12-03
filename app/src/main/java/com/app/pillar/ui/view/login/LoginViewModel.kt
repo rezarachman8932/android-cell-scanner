@@ -13,10 +13,10 @@ class LoginViewModel(
     private val loginUseCase: LoginUseCase
 ) : BaseViewModel() {
 
-    private val _succeedLogin = MutableLiveData(false)
+    private val _succeedLogin = MutableLiveData<Boolean>()
     val isSucceedLogin: LiveData<Boolean> = _succeedLogin
 
-    private val _loading = MutableLiveData(false)
+    private val _loading = MutableLiveData<Boolean>()
     val isLoading: LiveData<Boolean> = _loading
 
     fun login(request: LoginRequest) {

@@ -46,6 +46,10 @@ class ScannerViewModel(
         _mnc1.value = null
     }
 
+    fun isScanning(context: Context): Boolean {
+        return CellScannerService.isRunning(context)
+    }
+
     fun startScanning(context: Context, rotateMs: Long = 15_000L) {
         viewModelScope.launch {
             try {
@@ -69,8 +73,7 @@ class ScannerViewModel(
     }
 
     fun checkCurrentStatus(context: Context) {
-        val running = CellScannerService.isRunning(context)
-        _isScanning.postValue(running)
+        _isScanning.postValue(isScanning(context))
     }
 
     fun setScanParam(dataList: MutableList<ScanParam>) {

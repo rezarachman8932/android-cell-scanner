@@ -29,6 +29,7 @@ import com.app.pillar.ui.view.login.LoginViewModel
 import com.app.pillar.ui.view.scan.ScannerViewModel
 import com.app.pillar.ui.view.session.SessionViewModel
 import com.app.pillar.ui.view.setting.SettingViewModel
+import com.app.pillar.ui.view.splash.SplashViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -85,4 +86,5 @@ val appModule = module {
     viewModel { SettingViewModel(get(), get()) }
     viewModel { SessionViewModel(get()) }
     viewModel { LoginViewModel(get()) }
+    viewModel { SplashViewModel(get()) }
 }

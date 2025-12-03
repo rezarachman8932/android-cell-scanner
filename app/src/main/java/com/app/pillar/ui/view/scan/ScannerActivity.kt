@@ -365,6 +365,14 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             val intent = Intent(this, SessionActivity::class.java)
             startActivity(intent)
         }
+
+        binding.iconLogout.setOnClickListener {
+            if (viewModel.isScanning(this)) {
+
+            } else {
+
+            }
+        }
     }
 
 }

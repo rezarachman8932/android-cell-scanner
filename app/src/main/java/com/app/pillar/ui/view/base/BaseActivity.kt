@@ -1,11 +1,14 @@
 package com.app.pillar.ui.view.base
 
+import android.app.Dialog
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -14,9 +17,13 @@ import com.app.pillar.R
 import com.app.pillar.ext.slideDown
 import com.app.pillar.ext.slideUp
 import com.app.pillar.helper.SoundHelper
+import com.app.pillar.ui.view.login.LoginActivity
+import com.app.pillar.ui.view.scan.ScannerActivity
 import com.google.android.material.snackbar.Snackbar
 
 abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
+
+    private var dialog: Dialog? = null
 
     private var _binding: VB? = null
     protected val binding get() = _binding!!
@@ -108,6 +115,35 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
         Snackbar.make(view, text, Snackbar.LENGTH_SHORT)
             .setBackgroundTint(Color.RED)
             .show()
+    }
+
+    protected fun showLoading() {
+        hideLoading()
+
+        dialog = Dialog(this)
+        dialog?.setContentView(ProgressBar(this))
+        dialog?.setCancelable(false)
+        dialog?.show()
+    }
+
+    protected fun hideLoading() {
+        dialog?.let {
+            if (it.isShowing) {
+                it.dismiss()
+            }
+        }
+    }
+
+    protected fun navigateToScanPage() {
+        val intent = Intent(this, ScannerActivity::class.java)
+        startActivity(intent)
+        finish()
+    }
+
+    protected fun navigateToLoginPage() {
+        val intent = Intent(this, LoginActivity::class.java)
+        startActivity(intent)
+        finish()
     }
 
 }

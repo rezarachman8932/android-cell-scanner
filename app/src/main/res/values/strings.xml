@@ -37,6 +37,10 @@
     <string name="notification_require_cell_id">Cell ID is empty!</string>
     <string name="notification_require_sector_id_e_node_b">Sector ID or ENodeB is empty!</string>
     <string name="notification_same_operator">The selected operators should be different!</string>
+    <string name="notification_login_failed">Login failed!</string>
+
+    <!-- Error -->
+    <string name="error_cell_id_required">Cell ID is empty!</string>
 
     <!-- Permission -->
     <string name="warning_some_permissions_required">Some permissions required to start scanning!</string>

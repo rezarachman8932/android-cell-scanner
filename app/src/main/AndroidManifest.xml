@@ -35,7 +35,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Pillar">
         <activity
-            android:name=".ui.view.login.LoginActivity"
+            android:name=".ui.view.splash.SplashActivity"
             android:exported="true"
             android:theme="@style/Theme.Pillar">
             <intent-filter>
@@ -52,6 +52,16 @@
 
         <activity
             android:name=".ui.view.session.SessionActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Pillar">
+        </activity>
+
+        <activity android:name=".ui.view.login.LoginActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Pillar">
+        </activity>
+
+        <activity android:name=".ui.view.scan.ScannerActivity"
             android:exported="true"
             android:theme="@style/Theme.Pillar">
         </activity>

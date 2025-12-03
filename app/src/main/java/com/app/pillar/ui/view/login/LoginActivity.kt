@@ -1,7 +1,7 @@
 package com.app.pillar.ui.view.login
 
 import android.os.Bundle
-import android.util.Log
+import com.app.pillar.R
 import com.app.pillar.databinding.ActivityLoginBinding
 import com.app.pillar.domain.model.login.LoginRequest
 import com.app.pillar.ui.view.base.BaseActivity
@@ -18,12 +18,20 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        viewModel.isLoading.observe(this) {
-            Log.i(packageName, "LOADING BEREEES!!!")
+        viewModel.isLoading.observe(this) { isLoading ->
+            if (isLoading) {
+                showLoading()
+            } else {
+                hideLoading()
+            }
         }
 
         viewModel.isSucceedLogin.observe(this) {
-            Log.i(packageName, "SUKSES LOGIN!!!")
+            if (it) {
+                navigateToScanPage()
+            } else {
+                showSnackBarError(findViewById(R.id.root_layout), getString(R.string.notification_login_failed))
+            }
         }
 
         setupViewHandler()
