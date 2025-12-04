@@ -19,6 +19,7 @@ import com.app.pillar.ui.dialog.confirmation.ConfirmationDialog
 import com.app.pillar.ui.dialog.error.ErrorDialog
 import com.app.pillar.ui.dialog.scan.ScanDialog
 import com.app.pillar.ui.view.base.BaseActivity
+import com.app.pillar.ui.view.login.LoginViewModel
 import com.app.pillar.ui.view.session.SessionActivity
 import com.app.pillar.ui.view.setting.SettingViewModel
 import com.app.pillar.util.DataMapper
@@ -29,6 +30,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
 
     private val viewModel: ScannerViewModel by viewModel()
     private val settingViewModel: SettingViewModel by viewModel()
+    private val loginViewModel: LoginViewModel by viewModel()
     private var isOverlayShowing = false
     private var isConfirmationOverlayShowing = false
     private var isErrorOverlayShowing = false
@@ -46,6 +48,8 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         checkPermission()
 
         setupHeaderListeners()
+
+        observeLogout()
     }
 
     override fun onStart() {
@@ -71,7 +75,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         // Handle button click
         setupStartStopListeners()
 
-        // Observe scan detail from overlay
+        // Observe and resume scanning parameter
         observeScanDetailSearch()
     }
 
@@ -95,6 +99,24 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     private fun observeScanDetailSearch() {
         viewModel.getScanDetailParam.observe(this) { dataList ->
             dataMarkedCells = dataList
+        }
+    }
+
+    private fun observeLogout() {
+        loginViewModel.isLoading.observe(this) { isLoading ->
+            if (isLoading) {
+                showLoading()
+            } else {
+                hideLoading()
+            }
+        }
+
+        loginViewModel.isSucceedLogout.observe(this) {
+            if (it) {
+                navigateToLoginPage()
+            } else {
+                showSnackBarError(findViewById(R.id.root_layout), getString(R.string.notification_logout_failed))
+            }
         }
     }
 
@@ -368,9 +390,9 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
 
         binding.iconLogout.setOnClickListener {
             if (viewModel.isScanning(this)) {
-
+                showSnackBarError(findViewById(R.id.root_layout), getString(R.string.notification_not_able_to_logout))
             } else {
-
+                loginViewModel.logout()
             }
         }
     }

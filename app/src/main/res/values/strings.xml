@@ -38,6 +38,8 @@
     <string name="notification_require_sector_id_e_node_b">Sector ID or ENodeB is empty!</string>
     <string name="notification_same_operator">The selected operators should be different!</string>
     <string name="notification_login_failed">Login failed!</string>
+    <string name="notification_not_able_to_logout">Scanning in progress. You need to stop it first!</string>
+    <string name="notification_logout_failed">Logout failed!</string>
 
     <!-- Error -->
     <string name="error_cell_id_required">Cell ID is empty!</string>
