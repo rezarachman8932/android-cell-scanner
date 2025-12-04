@@ -9,3 +9,8 @@ data class LogoutRequest(
 data class LogoutResponse(
     @Json(name = "refresh") val refresh: String
 )
+
+data class RefreshResponse(
+    @Json(name = "access") val access: String,
+    @Json(name = "refresh") val refresh: String
+)

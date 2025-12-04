@@ -19,4 +19,8 @@ class LoginRepositoryImpl(
         userAPIService.logout(request)
     }
 
+    override suspend fun refresh(request: LogoutRequest) = withContext(Dispatchers.IO) {
+        userAPIService.refresh(request)
+    }
+
 }

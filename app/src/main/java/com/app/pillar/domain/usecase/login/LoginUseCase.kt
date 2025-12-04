@@ -20,6 +20,10 @@ class LoginUseCase(
         loginRepository.logout(request)
     }
 
+    suspend fun refresh(request: LogoutRequest) = withContext(Dispatchers.IO) {
+        loginRepository.refresh(request)
+    }
+
     suspend fun saveToken(token: String, refreshToken: String) = withContext(Dispatchers.IO) {
         configRepository.saveToken(token)
         configRepository.saveRefreshToken(refreshToken)

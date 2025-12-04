@@ -20,6 +20,9 @@ class LoginViewModel(
     private val _succeedLogout = MutableLiveData<Boolean>()
     val isSucceedLogout: LiveData<Boolean> = _succeedLogout
 
+    private val _succeedRefresh = MutableLiveData<Boolean>()
+    val isSucceedRefresh: LiveData<Boolean> = _succeedRefresh
+
     private val _loading = MutableLiveData<Boolean>()
     val isLoading: LiveData<Boolean> = _loading
 
@@ -63,6 +66,32 @@ class LoginViewModel(
                 }
             } catch (throwable: Throwable) {
                 _succeedLogout.postValue(false)
+                throwable.printStackTrace()
+            }
+        }
+
+        _loading.postValue(false)
+    }
+
+    fun refresh() {
+        _loading.postValue(true)
+
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val request = loginUseCase.getRefreshToken()?.let { LogoutRequest(it) }
+                val response = request?.let { loginUseCase.refresh(it) }
+
+                if (response != null) {
+                    if (response.isSuccessful) {
+                        response.body()?.let {
+                            loginUseCase.clearToken()
+                            loginUseCase.saveToken(it.access, it.refresh)
+                            _succeedRefresh.postValue(true)
+                        }
+                    }
+                }
+            } catch (throwable: Throwable) {
+                _succeedRefresh.postValue(false)
                 throwable.printStackTrace()
             }
         }
