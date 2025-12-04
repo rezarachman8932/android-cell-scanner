@@ -53,9 +53,15 @@ class CsvWriterManager(
     @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
     @RequiresApi(Build.VERSION_CODES.O)
     fun writeRecord(r: CellScanResult) {
-//        if (SimInfoHelper.isSelectedOperatorMatched(context, r.network.mnc)) {
-//
-//        }
+        val mnc = r.network.mnc
+
+        if (mnc == null) {
+            return
+        }
+
+        if (!SimInfoHelper.isSelectedOperatorMatched(context, (mnc))) {
+            return
+        }
 
         if (CsvHelper.isInvalidECI(r.lte.eci)) {
             return
