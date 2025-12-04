@@ -1,13 +1,16 @@
 package com.app.pillar.scanner.foreground
 
+import android.Manifest
 import android.content.Context
 import android.os.Build
 import android.os.Environment
-import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.annotation.RequiresPermission
 import com.app.pillar.domain.model.scan.CellScanResult
 import com.app.pillar.domain.model.scan.WcdmaInfo
+import com.app.pillar.ext.fmt
 import com.app.pillar.helper.CsvHelper
+import com.app.pillar.helper.SimInfoHelper
 import com.app.pillar.util.TimeFormatter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,18 +50,18 @@ class CsvWriterManager(
         if (rotateIntervalMs > 0) startRotationLoop()
     }
 
+    @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
     @RequiresApi(Build.VERSION_CODES.O)
     fun writeRecord(r: CellScanResult) {
-        val skipRecord =
-            r.lte.eci == null ||
-                    r.lte.eci == Long.MAX_VALUE ||
-                    r.lte.eci == Int.MAX_VALUE.toLong()
-        if (skipRecord) {
+//        if (SimInfoHelper.isSelectedOperatorMatched(context, r.network.mnc)) {
+//
+//        }
+
+        if (CsvHelper.isInvalidECI(r.lte.eci)) {
             return
         }
 
-        if (r.location.latitude == null || r.location.longitude == null) {
-            Log.i(context.packageName, "Skipping write — location not yet available")
+        if (CsvHelper.isLongitudeLatitudeInvalid(r.location.latitude, r.location.longitude)) {
             return
         }
 
@@ -70,8 +73,6 @@ class CsvWriterManager(
                     newLine()
                     flush()
                 }
-
-                Log.i(context.packageName, "Scan Result >>> $row")
             } catch (t: Throwable) {
                 t.printStackTrace()
             }
@@ -133,8 +134,6 @@ class CsvWriterManager(
     private fun openNewFile() {
         lock.withLock {
             try {
-                Log.i(context.packageName, "Start scanning open new file interval >>> $rotateIntervalMs")
-
                 val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "scans").apply {
                     if (!exists()) mkdirs()
                 }
@@ -142,9 +141,6 @@ class CsvWriterManager(
                 val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
                 val name = "scan_${sessionId}_part${partIndex}_$ts.csv"
                 val f = File(dir, name)
-
-                Log.i(context.packageName, "Start scanning open new file name >>> $name + ${System.currentTimeMillis()}")
-                Log.i(context.packageName, "Start scanning open new file directory >>> $dir")
 
                 writer?.flush()
                 writer?.close()
@@ -177,55 +173,6 @@ class CsvWriterManager(
         }
     }
 
-    private fun Any?.fmt(): String {
-        return when (this) {
-            null -> "-"
-            // ----- INT -----
-            is Int -> if (this == Int.MAX_VALUE || this < 0) "-" else this.toString()
-            // ----- LONG -----
-            is Long -> {
-                // Android modem sometimes returns Int.MAX_VALUE (2147483647) even for Long fields.
-                if (this == Long.MAX_VALUE || this == Int.MAX_VALUE.toLong() || this < 0) "-"
-                else this.toString()
-            }
-            // ----- FLOAT -----
-            is Float -> if (this.isNaN() || this == Float.MAX_VALUE) "-" else this.toString()
-            // ----- DOUBLE -----
-            is Double -> if (this.isNaN() || this == Double.MAX_VALUE) "-" else this.toString()
-            // ----- STRING -----
-            is String -> {
-                val clean = this.trim()
-                when {
-                    clean.isEmpty() -> "-"
-                    clean == Int.MAX_VALUE.toString() -> "-"
-                    clean == Float.MAX_VALUE.toString() -> "-"
-                    clean == Double.MAX_VALUE.toString() -> "-"
-                    clean == Long.MAX_VALUE.toString() -> "-"
-                    clean.equals("null", ignoreCase = true) -> "-"
-                    else -> clean.replace(",", " ")
-                }
-            }
-            // ----- BOOLEAN -----
-            is Boolean -> this.toString()
-            // ----- FALLBACK -----
-            else -> this.toString().ifBlank { "-" }
-        }
-    }
-
-    private fun convertNull(number: Int?): String {
-        return number?.toString() ?: "-"
-    }
-
-    private fun addZeroPrefixMNC(mnc: Int?): String {
-        mnc?.let { it ->
-            if (mnc < 10) {
-                val newFormat = "0" + mnc.fmt()
-                return newFormat
-            }
-        }
-        return mnc.fmt()
-    }
-
     private fun CellScanResult.toCsvRow(): List<String> {
         val row = mutableListOf<String>()
 
@@ -252,7 +199,7 @@ class CsvWriterManager(
 
         // NETWORK
         row.add(network.mcc.fmt())
-        row.add(addZeroPrefixMNC(network.mnc))
+        row.add(CsvHelper.addZeroPrefixMNC(network.mnc))
         row.add(network.operatorName.fmt())
         row.add(network.slotId.fmt())
         row.add(network.isDataSlot.fmt())
@@ -268,8 +215,8 @@ class CsvWriterManager(
         row.add(lte.ecellid.fmt())
         row.add(lte.earfcn.fmt())
         row.add(lte.lteBand.fmt())
-        row.add(convertNull(lte.rsrp))
-        row.add(convertNull(lte.rsrq))
+        row.add(CsvHelper.convertNull(lte.rsrp))
+        row.add(CsvHelper.convertNull(lte.rsrq))
         row.add(lte.sinr.fmt())
         row.add(lte.cqi.fmt())
         row.add(lte.nci.fmt())
@@ -281,8 +228,8 @@ class CsvWriterManager(
         row.add(nr.nrArfcn.fmt())
         row.add(nr.nrBand.fmt())
         row.add(nr.nrPci.fmt())
-        row.add(convertNull(nr.ssRsrp))
-        row.add(convertNull(nr.ssRsrq))
+        row.add(CsvHelper.convertNull(nr.ssRsrp))
+        row.add(CsvHelper.convertNull(nr.ssRsrq))
         row.add(nr.ssSinr.fmt())
 
         // LTE neighbors: up to 12 sets

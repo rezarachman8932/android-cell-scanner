@@ -1,5 +1,7 @@
 package com.app.pillar.helper
 
+import com.app.pillar.ext.fmt
+
 object CsvHelper {
 
     fun getHeaders(): List<String> {
@@ -51,6 +53,45 @@ object CsvHelper {
         )
 
         return headers
+    }
+
+    fun convertNull(number: Int?): String {
+        return number?.toString() ?: "-"
+    }
+
+    fun addZeroPrefixMNC(mnc: Int?): String {
+        mnc?.let { it ->
+            if (mnc < 10) {
+                val newFormat = "0" + mnc.fmt()
+                return newFormat
+            }
+        }
+        return mnc.fmt()
+    }
+
+    fun isInvalidECI(eci: Long?): Boolean {
+        if (eci == null) return true
+        if (eci <= 0) return true
+
+        // Modem / Samsung placeholders
+        if (eci == 255L) return true
+        if (eci == 65535L) return true
+
+        // API placeholders
+        if (eci == Int.MAX_VALUE.toLong()) return true
+        if (eci == Long.MAX_VALUE) return true
+
+        // LTE 28-bit maximum placeholder
+        if (eci == 268_435_455L) return true
+
+        // ECI must be <= 28 bits
+        if (eci > 268_435_455L) return true
+
+        return false
+    }
+
+    fun isLongitudeLatitudeInvalid(latitude: Double?, longitude: Double?): Boolean {
+        return latitude == null || longitude == null || latitude == 0.0 || longitude == 0.0
     }
 
 }
