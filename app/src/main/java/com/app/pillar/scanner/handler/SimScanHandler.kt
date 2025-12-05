@@ -16,6 +16,7 @@ import com.app.pillar.domain.model.scan.NeighborInfo
 import com.app.pillar.domain.model.scan.NrInfo
 import com.app.pillar.domain.model.scan.NrNeighbor
 import com.app.pillar.domain.model.scan.WcdmaInfo
+import com.app.pillar.helper.SimInfoHelper
 import com.app.pillar.scanner.CellScanner
 
 /**
@@ -32,7 +33,11 @@ class SimScanHandler(
     private val cellScanner: CellScanner
 ) {
 
-    private fun Int?.isValidMccMnc(): Boolean = this != null && this != Int.MAX_VALUE && this > 0
+    private fun Int?.isValidMcc(): Boolean =
+        this != null && this in 200..999   // MCC is always 3 digits
+
+    private fun Int?.isValidMnc(): Boolean =
+        this != null && this in 0..999     // MNC can be 2 or 3 digits
 
     private val subManager: SubscriptionManager? by lazy {
         try {
@@ -89,27 +94,15 @@ class SimScanHandler(
                 }
 
                 for (tower in towersForSub) {
-                    val mcc = when {
-                        tower.mcc.isValidMccMnc() -> tower.mcc!!
-                        sub.mcc.isValidMccMnc() -> sub.mcc!!
-                        base.network.mcc.isValidMccMnc() -> base.network.mcc!!
-                        else -> null
-                    }
+                    val mcc = tower.mcc?.takeIf { it.isValidMcc() }
+                        ?: sub.mcc.takeIf { it.isValidMcc() }
+                        ?: base.network.mcc?.takeIf { it.isValidMcc() }
 
-                    val mnc = when {
-                        tower.mnc.isValidMccMnc() -> tower.mnc!!
-                        sub.mnc.isValidMccMnc() -> sub.mnc!!
-                        base.network.mnc.isValidMccMnc() -> base.network.mnc!!
-                        else -> null
-                    }
+                    val mnc = tower.mnc?.takeIf { it.isValidMnc() }
+                        ?: sub.mnc.takeIf { it.isValidMnc() }
+                        ?: base.network.mnc?.takeIf { it.isValidMnc() }
 
-                    val operatorName = when {
-                        !tower.operator.isNullOrBlank() -> tower.operator
-                        !sub.carrierName.isNullOrBlank() -> sub.carrierName.toString()
-                        !sub.displayName.isNullOrBlank() -> sub.displayName.toString()
-                        !base.network.operatorName.isNullOrBlank() -> base.network.operatorName
-                        else -> "Unknown"
-                    }
+                    val operatorName = SimInfoHelper.mapOperator(mcc, mnc)
 
                     val signalLevel = when (tower.type.uppercase()) {
                         "LTE" -> tower.rsrp ?: tower.rssi

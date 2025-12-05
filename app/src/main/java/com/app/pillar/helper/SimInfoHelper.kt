@@ -48,4 +48,18 @@ object SimInfoHelper {
         return 0
     }
 
+    fun mapOperator(mcc: Int?, mnc: Int?): String {
+        if (mcc == null || mnc == null) return "Unknown"
+
+        return when ("$mcc$mnc") {
+            "51008" -> "Axis"
+            "51011", "51012" -> "XL"
+            "51010" -> "Telkomsel"
+            "51001" -> "Indosat"
+            "51089" -> "Tri"
+            "51028" -> "Smartfren"
+            else -> "Unknown"
+        }
+    }
+
 }
