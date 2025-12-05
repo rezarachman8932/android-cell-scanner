@@ -48,10 +48,10 @@ object SimInfoHelper {
         return 0
     }
 
-    fun mapOperator(mcc: Int?, mnc: Int?): String {
-        if (mcc == null || mnc == null) return "Unknown"
+    fun mapOperator(mcc: String?, mnc: String?): String {
+        if (mcc.isNullOrBlank() || mnc.isNullOrBlank()) return "Unknown"
 
-        return when ("$mcc$mnc") {
+        return when (mcc + mnc) {
             "51008" -> "Axis"
             "51011", "51012" -> "XL"
             "51010" -> "Telkomsel"

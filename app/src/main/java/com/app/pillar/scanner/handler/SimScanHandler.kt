@@ -34,10 +34,16 @@ class SimScanHandler(
 ) {
 
     private fun Int?.isValidMcc(): Boolean =
-        this != null && this in 200..999   // MCC is always 3 digits
+        this != null && this in 200..999
 
     private fun Int?.isValidMnc(): Boolean =
-        this != null && this in 0..999     // MNC can be 2 or 3 digits
+        this != null && this in 0..999
+
+    private fun Int?.toMccString(): String? =
+        this?.let { String.format("%03d", it) }
+
+    private fun Int?.toMncString(): String? =
+        this?.let { if (it >= 100) String.format("%03d", it) else String.format("%02d", it) }
 
     private val subManager: SubscriptionManager? by lazy {
         try {
@@ -94,15 +100,18 @@ class SimScanHandler(
                 }
 
                 for (tower in towersForSub) {
-                    val mcc = tower.mcc?.takeIf { it.isValidMcc() }
+                    val rawMcc: Int? = tower.mcc?.takeIf { it.isValidMcc() }
                         ?: sub.mcc.takeIf { it.isValidMcc() }
                         ?: base.network.mcc?.takeIf { it.isValidMcc() }
 
-                    val mnc = tower.mnc?.takeIf { it.isValidMnc() }
+                    val rawMnc: Int? = tower.mnc?.takeIf { it.isValidMnc() }
                         ?: sub.mnc.takeIf { it.isValidMnc() }
                         ?: base.network.mnc?.takeIf { it.isValidMnc() }
 
-                    val operatorName = SimInfoHelper.mapOperator(mcc, mnc)
+                    val mccStr: String? = rawMcc.toMccString()
+                    val mncStr: String? = rawMnc.toMncString()
+
+                    val operatorName = SimInfoHelper.mapOperator(mccStr, mncStr)
 
                     val signalLevel = when (tower.type.uppercase()) {
                         "LTE" -> tower.rsrp ?: tower.rssi
@@ -113,8 +122,8 @@ class SimScanHandler(
                     }
 
                     val updatedNetwork = base.network.copy(
-                        mcc = mcc,
-                        mnc = mnc,
+                        mcc = rawMcc,
+                        mnc = rawMnc,
                         operatorName = operatorName,
                         signalLevel = signalLevel
                     )
