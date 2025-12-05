@@ -210,6 +210,10 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     private fun bindCellScannedData(data: CellScanResult) {
         val operatorName = data.network.operatorName
 
+        if (SimInfoHelper.isDataNotCompletedYet(data)) {
+            return
+        }
+
         if (viewModel.getMNC1.value == null || data.network.mnc == viewModel.getMNC1.value) {
             binding.textOperatorName1.text = operatorName
             binding.textCellId1.text = DataMapper.generateCellId(data)
@@ -225,6 +229,20 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             binding.textENodeB2.text = DataMapper.generateENodeB(data)
             binding.textLacTac2.text = DataMapper.generateTac(data)
         }
+    }
+
+    private fun clearDisplayInformation() {
+        binding.textOperatorName1.text = "-"
+        binding.textCellId1.text = "-"
+        binding.textSectorId1.text = "-"
+        binding.textENodeB1.text = "-"
+        binding.textLacTac1.text = "-"
+
+        binding.textOperatorName2.text = "-"
+        binding.textCellId2.text = "-"
+        binding.textSectorId2.text = "-"
+        binding.textENodeB2.text = "-"
+        binding.textLacTac2.text = "-"
     }
 
     private fun checkPermission() {
@@ -296,6 +314,8 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
 
                 viewModel.stopScanning(this@ScannerActivity)
                 viewModel.resetParameters()
+
+                clearDisplayInformation()
 
                 showNotification(NOTIFICATION_WITH_ACTION, null, null)
             }

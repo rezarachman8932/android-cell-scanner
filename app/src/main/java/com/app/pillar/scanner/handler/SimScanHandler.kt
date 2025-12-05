@@ -124,6 +124,7 @@ class SimScanHandler(
                     val updatedNetwork = base.network.copy(
                         mcc = rawMcc,
                         mnc = rawMnc,
+                        networkType = tower.type,
                         operatorName = operatorName,
                         signalLevel = signalLevel
                     )

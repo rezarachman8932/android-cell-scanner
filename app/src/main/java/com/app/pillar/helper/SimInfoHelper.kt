@@ -7,6 +7,8 @@ import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
 import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
+import com.app.pillar.domain.model.scan.CellScanResult
+import com.app.pillar.util.DataMapper
 
 object SimInfoHelper {
 
@@ -60,6 +62,16 @@ object SimInfoHelper {
             "51028" -> "Smartfren"
             else -> "Unknown"
         }
+    }
+
+    fun isDataNotCompletedYet(data: CellScanResult): Boolean {
+        val cellId = DataMapper.generateCellId(data)
+        val sectorId = DataMapper.generateSectorId(data)
+        val eNodeB = DataMapper.generateENodeB(data)
+        val tac = DataMapper.generateTac(data)
+
+        val notComplete = cellId == "-" || sectorId == "-" || eNodeB == "-" || tac == "-"
+        return notComplete
     }
 
 }

@@ -194,7 +194,7 @@ class CellScannerService : Service(), KoinComponent {
                         mcc = null,
                         mnc = null,
                         operatorName = null,
-                        networkType = networkInfo.networkType,
+                        networkType = null,
                         wifiConnected = networkInfo.wifiConnected,
                         signalLevel = null
                     )
