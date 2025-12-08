@@ -25,6 +25,12 @@ object SimInfoHelper {
                 if (selectedMNC == sim1 || selectedMNC == sim2) {
                     return true
                 }
+
+                // Smartfren Case
+                val isSmartFren = (selectedMNC == 9 && sim1 == 28) || (selectedMNC == 9 && sim2 == 28)
+                if (isSmartFren) {
+                    return true
+                }
             } else {
                 val sim = it[0].mnc
                 if (selectedMNC == sim) {
@@ -54,12 +60,12 @@ object SimInfoHelper {
         if (mcc.isNullOrBlank() || mnc.isNullOrBlank()) return "Unknown"
 
         return when (mcc + mnc) {
-            "51008" -> "Axis"
+            "51008", "5108" -> "Axis"
             "51011", "51012" -> "XL"
             "51010" -> "Telkomsel"
-            "51001" -> "Indosat"
+            "51001", "5101" -> "Indosat"
             "51089" -> "Tri"
-            "51028" -> "Smartfren"
+            "51009", "51028", "5109" -> "Smartfren"
             else -> "Unknown"
         }
     }
