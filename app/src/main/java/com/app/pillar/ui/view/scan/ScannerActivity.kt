@@ -125,8 +125,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     private fun handleCellIdParam(givenParams: ScanParam, scannedCellId: String, data: CellScanResult) {
         if (givenParams.cellId == scannedCellId) {
             if (viewModel.currentCellId.value.isNullOrEmpty() || viewModel.currentCellId.value != scannedCellId) {
-                viewModel.setCurrentCellId(scannedCellId)
-                data.network.operatorName?.let { viewModel.setCurrentOperatorName(it) }
+                viewModel.setCurrentState(scannedCellId, operatorName = data.network.operatorName)
                 showNotification(
                     NOTIFICATION_ENTERING,
                     givenParams.cellId,
@@ -140,8 +139,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
                     viewModel.currentCellId.value,
                     viewModel.currentOperatorName.value
                 )
-                viewModel.setCurrentCellId(scannedCellId)
-                data.network.operatorName?.let { viewModel.setCurrentOperatorName(it) }
+                viewModel.setCurrentState(scannedCellId, operatorName = data.network.operatorName)
             }
         }
     }
@@ -156,10 +154,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         if (isScannedDataMatched) {
             if ((viewModel.currentSectorId.value.isNullOrEmpty() && viewModel.currentENodeB.value.isNullOrEmpty()) ||
                 (viewModel.currentSectorId.value != scannedSectorId && viewModel.currentENodeB.value != scannedENodeB)) {
-                viewModel.setCurrentCellId(scannedCellId)
-                viewModel.setCurrentSectorId(scannedSectorId)
-                viewModel.setCurrentENodeB(scannedENodeB)
-                data.network.operatorName?.let { viewModel.setCurrentOperatorName(it) }
+                viewModel.setCurrentState(scannedCellId, data.network.operatorName, scannedSectorId, scannedENodeB)
                 showNotification(
                     NOTIFICATION_ENTERING,
                     scannedCellId,
@@ -174,10 +169,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
                     viewModel.currentCellId.value,
                     viewModel.currentOperatorName.value
                 )
-                viewModel.setCurrentCellId(scannedCellId)
-                viewModel.setCurrentSectorId(scannedSectorId)
-                viewModel.setCurrentENodeB(scannedENodeB)
-                data.network.operatorName?.let { viewModel.setCurrentOperatorName(it) }
+                viewModel.setCurrentState(scannedCellId, data.network.operatorName, scannedSectorId, scannedENodeB)
             }
         }
     }
@@ -200,6 +192,10 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             val isCellIdParamExists = !givenCellId.isNullOrEmpty()
             val areSectorIdAndeNodeBExist = !givenSectorId.isNullOrEmpty() && !givenENodeB.isNullOrEmpty()
             val isScannedDataMatched = givenSectorId == scannedSectorId && givenENodeB == scannedENodeB
+
+            if (!SimInfoHelper.areNetworkTypeAndMncMatched(data, givenParam)) {
+                return
+            }
 
             if (isCellIdParamExists) {
                 handleCellIdParam(givenParam, scannedCellId, data)

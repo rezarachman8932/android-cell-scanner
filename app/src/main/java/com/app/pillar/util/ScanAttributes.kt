@@ -3,7 +3,7 @@ package com.app.pillar.util
 object ScanAttributes {
 
     fun generateOperatorsName(): MutableList<String> {
-        val operators = mutableListOf("Indosat", "Telkomsel", "XL Axiata", "Smartfren")
+        val operators = mutableListOf("Indosat", "AXIS", "Smartfren", "Telkomsel", "XL", "Tri")
         return operators
     }
 

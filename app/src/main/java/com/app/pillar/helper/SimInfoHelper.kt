@@ -7,6 +7,7 @@ import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
 import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
+import com.app.pillar.data.scan_search.ScanParam
 import com.app.pillar.domain.model.scan.CellScanResult
 import com.app.pillar.util.DataMapper
 
@@ -48,16 +49,31 @@ object SimInfoHelper {
         return false
     }
 
-    // TODO Add more operators
     fun getMNCFromOperator(operator: String): Int {
+        if (operator.contains("Indosat", true) ||
+            operator.contains("Ooredoo", true)) {
+            return 1 // or 21
+        }
+
+        if (operator.contains("AXIS", true)) {
+            return 8
+        }
+
+        if (operator.contains("Smartfren", true)) {
+            return 9 // or 28
+        }
+
+        if (operator.contains("Telkomsel", true)) {
+            return 10
+        }
+
         if (operator.contains("XL", true) ||
             operator.contains("Axiata", true)) {
             return 11
         }
 
-        if (operator.contains("Indosat", true) ||
-            operator.contains("Ooredoo", true)) {
-            return 1
+        if (operator.contains("Tri", true)) {
+            return 89
         }
 
         return 0
@@ -67,12 +83,13 @@ object SimInfoHelper {
         if (mcc.isNullOrBlank() || mnc.isNullOrBlank()) return "Unknown"
 
         return when (mcc + mnc) {
-            "51008", "5108" -> "Axis"
-            "51011", "51012" -> "XL"
+            "51001", "5101", "51021" -> "Indosat"
+            "51008", "5108" -> "AXIS"
+            "51009", "5109", "51028" -> "Smartfren"
             "51010" -> "Telkomsel"
-            "51001", "5101" -> "Indosat"
+            "51011" -> "XL"
             "51089" -> "Tri"
-            "51009", "51028", "5109" -> "Smartfren"
+
             else -> "Unknown"
         }
     }
@@ -85,6 +102,19 @@ object SimInfoHelper {
 
         val notComplete = cellId == "-" || sectorId == "-" || eNodeB == "-" || tac == "-"
         return notComplete
+    }
+
+    fun areNetworkTypeAndMncMatched(data: CellScanResult, givenParams: ScanParam): Boolean {
+        val networkType = data.network.networkType
+        val networkTypeParam = givenParams.rat
+        if (networkType != networkTypeParam) {
+            return false
+        }
+
+        val mncFromOperator = getMNCFromOperator(givenParams.operator!!)
+        val mncFromScanning = data.network.mnc
+
+        return mncFromOperator == mncFromScanning
     }
 
 }

@@ -46,6 +46,27 @@ class ScannerViewModel(
         _mnc1.value = null
     }
 
+    fun setCurrentState(
+        cellId: String,
+        operatorName: String? = null,
+        sectorId: String? = null,
+        eNodeB: String? = null
+    ) {
+        setCurrentCellId(cellId)
+
+        if (operatorName != null) {
+            setCurrentOperatorName(operatorName)
+        }
+
+        if (sectorId != null) {
+            setCurrentSectorId(sectorId)
+        }
+
+        if (eNodeB != null) {
+            setCurrentENodeB(eNodeB)
+        }
+    }
+
     fun isScanning(context: Context): Boolean {
         return CellScannerService.isRunning(context)
     }
