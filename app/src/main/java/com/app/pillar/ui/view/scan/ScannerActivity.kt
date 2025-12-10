@@ -1,5 +1,6 @@
 package com.app.pillar.ui.view.scan
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
@@ -7,6 +8,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.annotation.RequiresApi
+import androidx.annotation.RequiresPermission
 import androidx.lifecycle.lifecycleScope
 import com.app.pillar.R
 import com.app.pillar.broadcast.ScanResultBroadcaster
@@ -207,12 +209,20 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         }
     }
 
+    @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun bindCellScannedData(data: CellScanResult) {
-        val operatorName = data.network.operatorName
+        data.network.mnc?.let {
+            if (!SimInfoHelper.isSelectedOperatorMatched(this, it)) {
+                return
+            }
+        }
 
-        if (SimInfoHelper.isDataNotCompletedYet(data)) {
+        if (SimInfoHelper.isLteDataNotCompletedYet(data)) {
             return
         }
+
+        val operatorName = data.network.operatorName
 
         if (viewModel.getMNC1.value == null || data.network.mnc == viewModel.getMNC1.value) {
             binding.textOperatorName1.text = operatorName
@@ -221,7 +231,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             binding.textENodeB1.text = DataMapper.generateENodeB(data)
             binding.textLacTac1.text = DataMapper.generateTac(data)
 
-            data.network.mnc?.let { viewModel.setMNC1(it) }
+            viewModel.setMNC1(data.network.mnc)
         } else {
             binding.textOperatorName2.text = operatorName
             binding.textCellId2.text = DataMapper.generateCellId(data)

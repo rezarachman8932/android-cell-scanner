@@ -36,12 +36,19 @@ object SimInfoHelper {
                 if (selectedMNC == sim) {
                     return true
                 }
+
+                // Smartfren Case
+                val isSmartFren = selectedMNC == 9 && sim == 28
+                if (isSmartFren) {
+                    return true
+                }
             }
         }
 
         return false
     }
 
+    // TODO Add more operators
     fun getMNCFromOperator(operator: String): Int {
         if (operator.contains("XL", true) ||
             operator.contains("Axiata", true)) {
@@ -70,7 +77,7 @@ object SimInfoHelper {
         }
     }
 
-    fun isDataNotCompletedYet(data: CellScanResult): Boolean {
+    fun isLteDataNotCompletedYet(data: CellScanResult): Boolean {
         val cellId = DataMapper.generateCellId(data)
         val sectorId = DataMapper.generateSectorId(data)
         val eNodeB = DataMapper.generateENodeB(data)
