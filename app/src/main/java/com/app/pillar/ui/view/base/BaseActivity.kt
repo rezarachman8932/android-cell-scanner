@@ -1,5 +1,6 @@
 package com.app.pillar.ui.view.base
 
+import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.Intent
 import android.graphics.Color
@@ -14,9 +15,11 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.viewbinding.ViewBinding
 import com.app.pillar.R
+import com.app.pillar.domain.model.scan.DeviceInfo
 import com.app.pillar.ext.slideDown
 import com.app.pillar.ext.slideUp
 import com.app.pillar.helper.SoundHelper
+import com.app.pillar.scanner.collector.DeviceInfoCollector
 import com.app.pillar.ui.view.login.LoginActivity
 import com.app.pillar.ui.view.scan.ScannerActivity
 import com.google.android.material.snackbar.Snackbar
@@ -144,6 +147,12 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
         val intent = Intent(this, LoginActivity::class.java)
         startActivity(intent)
         finish()
+    }
+
+    @SuppressLint("NewApi")
+    protected fun getDeviceInfo(): DeviceInfo {
+        val deviceInfoCollector = DeviceInfoCollector(this)
+        return deviceInfoCollector.collect()
     }
 
 }

@@ -45,7 +45,12 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
         val username = binding.editUsername.text.toString()
         val password = binding.editPassword.text.toString()
 
-        viewModel.login(LoginRequest(username, password, 1))
+        viewModel.login(LoginRequest(
+            username,
+            password,
+            1,
+            getDeviceInfo().deviceId,
+            getDeviceInfo().deviceModel))
     }
 
 }
