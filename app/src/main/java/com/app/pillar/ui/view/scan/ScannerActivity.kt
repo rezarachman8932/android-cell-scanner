@@ -395,14 +395,15 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     @SuppressLint("MissingPermission")
     @RequiresApi(Build.VERSION_CODES.O)
     private fun isReadyToScan(dataList: MutableList<ScanParam>): Boolean {
-        if (dataList.isEmpty()) {
-            return false
-        }
+        if (dataList.isEmpty()) return false
 
         for (data in dataList) {
-            val operatorMnc = data.operator?.let { SimInfoHelper.getMNCFromOperator(it) }
-            val isOperatorMatched = operatorMnc?.let { SimInfoHelper.isSelectedOperatorMatched(this, it) }
-            isOperatorMatched?.let { it -> return it }
+            val operator = data.operator ?: continue
+            val operatorMNCs = SimInfoHelper.getMNCsFromOperator(operator)
+            if (operatorMNCs.isEmpty()) continue
+            if (operatorMNCs.any { mnc ->
+                SimInfoHelper.isSelectedOperatorMatched(this, mnc)
+            }) { return true }
         }
 
         return false

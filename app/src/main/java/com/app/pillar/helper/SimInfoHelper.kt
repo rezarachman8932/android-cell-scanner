@@ -49,34 +49,30 @@ object SimInfoHelper {
         return false
     }
 
-    fun getMNCFromOperator(operator: String): Int {
-        if (operator.contains("Indosat", true) ||
-            operator.contains("Ooredoo", true)) {
-            return 1 // or 21
-        }
+    fun getMNCsFromOperator(operator: String): Set<Int> {
+        return when {
+            operator.contains("Indosat", true) ||
+                    operator.contains("Ooredoo", true) ->
+                setOf(1, 21)
 
-        if (operator.contains("AXIS", true)) {
-            return 8
-        }
+            operator.contains("AXIS", true) ->
+                setOf(8)
 
-        if (operator.contains("Smartfren", true)) {
-            return 9 // or 28
-        }
+            operator.contains("Smartfren", true) ->
+                setOf(9, 28)
 
-        if (operator.contains("Telkomsel", true)) {
-            return 10
-        }
+            operator.contains("Telkomsel", true) ->
+                setOf(10)
 
-        if (operator.contains("XL", true) ||
-            operator.contains("Axiata", true)) {
-            return 11
-        }
+            operator.contains("XL", true) ||
+                    operator.contains("Axiata", true) ->
+                setOf(11, 12)
 
-        if (operator.contains("Tri", true)) {
-            return 89
-        }
+            operator.contains("Tri", true) ->
+                setOf(89)
 
-        return 0
+            else -> emptySet()
+        }
     }
 
     fun mapOperator(mcc: String?, mnc: String?): String {
@@ -111,10 +107,10 @@ object SimInfoHelper {
             return false
         }
 
-        val mncFromOperator = getMNCFromOperator(givenParams.operator!!)
-        val mncFromScanning = data.network.mnc
+        val possibleMNCs = getMNCsFromOperator(givenParams.operator!!)
+        val scannedMnc = data.network.mnc
 
-        return mncFromOperator == mncFromScanning
+        return scannedMnc != null && scannedMnc in possibleMNCs
     }
 
 }
