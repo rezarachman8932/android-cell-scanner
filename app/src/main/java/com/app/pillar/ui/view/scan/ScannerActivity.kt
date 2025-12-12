@@ -21,6 +21,7 @@ import com.app.pillar.helper.SimInfoHelper
 import com.app.pillar.ui.dialog.confirmation.ConfirmationDialog
 import com.app.pillar.ui.dialog.error.ErrorDialog
 import com.app.pillar.ui.dialog.scan.ScanDialog
+import com.app.pillar.ui.dialog.scan.ScanOptionDialog
 import com.app.pillar.ui.view.base.BaseActivity
 import com.app.pillar.ui.view.login.LoginViewModel
 import com.app.pillar.ui.view.session.SessionActivity
@@ -292,12 +293,29 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
 
     private fun setupStartStopListeners() {
         binding.iconPlay.setOnClickListener {
-            showScanDetailConfirmation()
+            showScanOption()
         }
 
         binding.iconStop.setOnClickListener {
             showStopScanningConfirmation()
         }
+    }
+
+    private fun showScanOption() {
+        val scanOptionDialog = ScanOptionDialog(this)
+        scanOptionDialog.showDialog(object : ScanOptionDialog.OnOptionActionListener {
+            override fun onSelectTaskClicked() {
+                //todo show scan task list overlay
+            }
+
+            override fun onMarkManuallyClicked() {
+                showScanDetailConfirmation()
+            }
+
+            override fun onScanWithoutMarkingClicked() {
+                proceedScanning(mutableListOf())
+            }
+        })
     }
 
     private fun proceedScanning(dataList: MutableList<ScanParam>) {
@@ -365,7 +383,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             override fun onConfirmClicked(dataList: MutableList<ScanParam>) {
                 isOverlayShowing = false
 
-                if (isReadyToScan(dataList)) {
+                if (SimInfoHelper.isReadyToScan(this@ScannerActivity, dataList)) {
                     proceedScanning(dataList)
                 } else {
                     if (isErrorOverlayShowing) {
@@ -387,12 +405,6 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
                 isOverlayShowing = false
             }
 
-            override fun onSkipClicked() {
-                isOverlayShowing = false
-
-                proceedScanning(mutableListOf())
-            }
-
             override fun onRequireParameterError(errorCode: Int) {
                 isOverlayShowing = false
 
@@ -409,23 +421,6 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
                 }
             }
         })
-    }
-
-    @SuppressLint("MissingPermission")
-    @RequiresApi(Build.VERSION_CODES.O)
-    private fun isReadyToScan(dataList: MutableList<ScanParam>): Boolean {
-        if (dataList.isEmpty()) return false
-
-        for (data in dataList) {
-            val operator = data.operator ?: continue
-            val operatorMNCs = SimInfoHelper.getMNCsFromOperator(operator)
-            if (operatorMNCs.isEmpty()) continue
-            if (operatorMNCs.any { mnc ->
-                SimInfoHelper.isSelectedOperatorMatched(this, mnc)
-            }) { return true }
-        }
-
-        return false
     }
 
     private fun setupHeaderListeners() {

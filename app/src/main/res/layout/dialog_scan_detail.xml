@@ -430,79 +430,38 @@
 
             </FrameLayout>
 
-            <LinearLayout
+            <FrameLayout
+                android:id="@+id/view_confirm"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="@dimen/dp_16">
+                android:background="@drawable/bg_blue_soft_rounded"
+                android:padding="@dimen/dp_16"
+                android:layout_marginTop="@dimen/dp_16"
+                android:layout_marginStart="@dimen/dp_4">
 
-                <FrameLayout
-                    android:id="@+id/view_skip"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_red_rounded"
-                    android:padding="@dimen/dp_16"
-                    android:layout_marginEnd="@dimen/dp_4">
+                    android:orientation="horizontal"
+                    android:gravity="center">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center">
+                        android:text="@string/text_confirm"
+                        android:textColor="@color/black"
+                        android:textStyle="bold"
+                        android:layout_gravity="center_horizontal"/>
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/text_skip"
-                            android:textColor="@color/white"
-                            android:textStyle="bold"
-                            android:layout_gravity="center_horizontal"/>
-
-                        <ImageView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:src="@drawable/ic_close_white"
-                            android:layout_marginStart="@dimen/dp_8"/>
-
-                    </LinearLayout>
-
-                </FrameLayout>
-
-                <FrameLayout
-                    android:id="@+id/view_confirm"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_blue_soft_rounded"
-                    android:padding="@dimen/dp_16"
-                    android:layout_marginStart="@dimen/dp_4">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
+                    <ImageView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center">
+                        android:src="@drawable/ic_check"
+                        android:layout_marginStart="@dimen/dp_8"/>
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/text_confirm"
-                            android:textColor="@color/black"
-                            android:textStyle="bold"
-                            android:layout_gravity="center_horizontal"/>
+                </LinearLayout>
 
-                        <ImageView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:src="@drawable/ic_check"
-                            android:layout_marginStart="@dimen/dp_8"/>
-
-                    </LinearLayout>
-
-                </FrameLayout>
-
-            </LinearLayout>
+            </FrameLayout>
 
         </LinearLayout>
 

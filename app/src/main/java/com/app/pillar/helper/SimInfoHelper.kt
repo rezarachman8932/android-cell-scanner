@@ -1,6 +1,7 @@
 package com.app.pillar.helper
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.telephony.SubscriptionInfo
@@ -111,6 +112,23 @@ object SimInfoHelper {
         val scannedMnc = data.network.mnc
 
         return scannedMnc != null && scannedMnc in possibleMNCs
+    }
+
+    @SuppressLint("MissingPermission")
+    @RequiresApi(Build.VERSION_CODES.O)
+    fun isReadyToScan(context: Context, dataList: MutableList<ScanParam>): Boolean {
+        if (dataList.isEmpty()) return false
+
+        for (data in dataList) {
+            val operator = data.operator ?: continue
+            val operatorMNCs = getMNCsFromOperator(operator)
+            if (operatorMNCs.isEmpty()) continue
+            if (operatorMNCs.any { mnc ->
+                    isSelectedOperatorMatched(context, mnc)
+                }) { return true }
+        }
+
+        return false
     }
 
 }

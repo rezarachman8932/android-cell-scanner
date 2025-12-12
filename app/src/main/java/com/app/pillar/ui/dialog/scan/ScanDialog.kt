@@ -20,7 +20,6 @@ class ScanDialog(private val context: Context) {
     interface OnDialogActionListener {
         fun onConfirmClicked(dataList: MutableList<ScanParam>)
         fun onCloseClicked()
-        fun onSkipClicked()
         fun onRequireParameterError(errorCode: Int)
     }
 
@@ -66,7 +65,6 @@ class ScanDialog(private val context: Context) {
         val viewSectorIdSecond = dialogView.findViewById<LinearLayout>(R.id.view_sector_id_second)
 
         // Button
-        val viewSkip = dialogView.findViewById<FrameLayout>(R.id.view_skip)
         val viewConfirm = dialogView.findViewById<FrameLayout>(R.id.view_confirm)
         val viewAddCell = dialogView.findViewById<FrameLayout>(R.id.view_add_cell)
         val viewRemoveCell = dialogView.findViewById<FrameLayout>(R.id.view_remove_cell)
@@ -166,11 +164,6 @@ class ScanDialog(private val context: Context) {
 
         iconClose.setOnClickListener {
             listener?.onCloseClicked()
-            dialog.dismiss()
-        }
-
-        viewSkip.setOnClickListener {
-            listener?.onSkipClicked()
             dialog.dismiss()
         }
 

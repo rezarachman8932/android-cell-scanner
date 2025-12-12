@@ -19,7 +19,7 @@ data class StartStopResponse(
 )
 
 data class StartStopRequest(
-    @Json(name = "uid") val uid: String,
+    @Json(name = "session_id") val sessionId: String,
     @Json(name = "action") val action: String
 )
 
