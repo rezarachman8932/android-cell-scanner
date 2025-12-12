@@ -7,20 +7,20 @@
     android:background="@drawable/bg_navy_rounded">
 
     <TextView
+        android:id="@+id/text_confirmation_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
-        android:text="@string/notification_stop_scanning"
         android:textColor="@color/white"
         android:textStyle="bold"
         android:textSize="@dimen/sp_18"/>
 
     <TextView
+        android:id="@+id/text_confirmation_desc"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="@dimen/dp_8"
-        android:text="@string/notification_confirm_to_stop"
         android:textColor="@color/white"
         android:textSize="@dimen/sp_16"/>
 
@@ -31,7 +31,7 @@
         android:layout_marginTop="@dimen/dp_16">
 
         <FrameLayout
-            android:id="@+id/view_cancel_scan"
+            android:id="@+id/view_button_negative"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -64,7 +64,7 @@
         </FrameLayout>
 
         <FrameLayout
-            android:id="@+id/view_confirm_stop_scan"
+            android:id="@+id/view_button_positive"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -79,17 +79,17 @@
                 android:gravity="center">
 
                 <TextView
+                    android:id="@+id/text_confirmation_button_positive"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/text_confirm"
                     android:textColor="@color/black"
                     android:textStyle="bold"
                     android:layout_gravity="center_horizontal"/>
 
                 <ImageView
+                    android:id="@+id/icon_confirmation_button_positive"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:src="@drawable/ic_check"
                     android:layout_marginStart="@dimen/dp_8"/>
 
             </LinearLayout>

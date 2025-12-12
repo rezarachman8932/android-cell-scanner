@@ -4,7 +4,10 @@ import android.app.AlertDialog
 import android.content.Context
 import android.view.LayoutInflater
 import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.TextView
 import com.app.pillar.R
+import com.app.pillar.data.confirmation.ConfirmationDialogParam
 
 class ConfirmationDialog(private val context: Context) {
 
@@ -13,26 +16,35 @@ class ConfirmationDialog(private val context: Context) {
         fun onCancelClicked()
     }
 
-    fun showDialog(listener: OnConfirmationActionListener?) {
+    fun showDialog(dataConfirmation: ConfirmationDialogParam, listener: OnConfirmationActionListener?) {
         val builder = AlertDialog.Builder(context)
         val inflater = LayoutInflater.from(context)
-        val dialogView = inflater.inflate(R.layout.dialog_stop_scan, null)
+        val dialogView = inflater.inflate(R.layout.dialog_confirmation, null)
 
         builder.setView(dialogView)
 
-        val buttonCancel = dialogView.findViewById<FrameLayout>(R.id.view_cancel_scan)
-        val buttonConfirm = dialogView.findViewById<FrameLayout>(R.id.view_confirm_stop_scan)
+        val textTitle = dialogView.findViewById<TextView>(R.id.text_confirmation_title)
+        val textDesc = dialogView.findViewById<TextView>(R.id.text_confirmation_desc)
+        val buttonPositiveLabel = dialogView.findViewById<TextView>(R.id.text_confirmation_button_positive)
+        val iconPositiveLabel = dialogView.findViewById<ImageView>(R.id.icon_confirmation_button_positive)
+        val buttonNegative = dialogView.findViewById<FrameLayout>(R.id.view_button_negative)
+        val buttonPositive = dialogView.findViewById<FrameLayout>(R.id.view_button_positive)
 
         val dialog = builder
             .setCancelable(false)
             .create()
 
-        buttonCancel.setOnClickListener {
+        textTitle.text = dataConfirmation.title
+        textDesc.text = dataConfirmation.description
+        buttonPositiveLabel.text = dataConfirmation.positiveButtonLabel
+        iconPositiveLabel.setImageResource(dataConfirmation.positiveButtonIcon)
+
+        buttonNegative.setOnClickListener {
             listener?.onCancelClicked()
             dialog.dismiss()
         }
 
-        buttonConfirm.setOnClickListener {
+        buttonPositive.setOnClickListener {
             listener?.onConfirmClicked()
             dialog.dismiss()
         }

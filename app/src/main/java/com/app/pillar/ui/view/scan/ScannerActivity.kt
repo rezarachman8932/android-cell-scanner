@@ -12,6 +12,7 @@ import androidx.annotation.RequiresPermission
 import androidx.lifecycle.lifecycleScope
 import com.app.pillar.R
 import com.app.pillar.broadcast.ScanResultBroadcaster
+import com.app.pillar.data.confirmation.ConfirmationDialogParam
 import com.app.pillar.data.scan_search.ScanParam
 import com.app.pillar.databinding.ActivityScannerBinding
 import com.app.pillar.domain.model.scan.CellScanResult
@@ -318,8 +319,15 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
 
         isConfirmationOverlayShowing = true
 
+        val data = ConfirmationDialogParam(
+            getString(R.string.notification_stop_scanning),
+            getString(R.string.notification_confirm_to_stop),
+            getString(R.string.text_confirm),
+            R.drawable.ic_check
+        )
+
         val dialog = ConfirmationDialog(this)
-        dialog.showDialog(object : ConfirmationDialog.OnConfirmationActionListener {
+        dialog.showDialog(data, object : ConfirmationDialog.OnConfirmationActionListener {
             override fun onConfirmClicked() {
                 isConfirmationOverlayShowing = false
 
@@ -430,7 +438,21 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             if (viewModel.isScanning(this)) {
                 showSnackBarError(findViewById(R.id.root_layout), getString(R.string.notification_not_able_to_logout))
             } else {
-                loginViewModel.logout()
+                val data = ConfirmationDialogParam(
+                    getString(R.string.text_logout),
+                    getString(R.string.notification_logout),
+                    getString(R.string.text_logout),
+                    R.drawable.ic_logout
+                )
+
+                val dialog = ConfirmationDialog(this)
+                dialog.showDialog(data, object : ConfirmationDialog.OnConfirmationActionListener {
+                    override fun onConfirmClicked() {
+                        loginViewModel.logout()
+                    }
+
+                    override fun onCancelClicked() {}
+                })
             }
         }
     }
