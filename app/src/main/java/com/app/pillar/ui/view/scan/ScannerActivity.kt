@@ -51,7 +51,10 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
 
         setupHeaderListeners()
 
+        // Observe API call
         observeLogout()
+        observeStartStopScanning()
+        observeGettingScanTaskList()
     }
 
     override fun onStart() {
@@ -120,6 +123,14 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
                 showSnackBarError(findViewById(R.id.root_layout), getString(R.string.notification_logout_failed))
             }
         }
+    }
+
+    private fun observeStartStopScanning() {
+        viewModel.succeedStartStop.observe(this) {}
+    }
+
+    private fun observeGettingScanTaskList() {
+        viewModel.succeedGetTaskList.observe(this) {}
     }
 
     private fun handleCellIdParam(givenParams: ScanParam, scannedCellId: String, data: CellScanResult) {

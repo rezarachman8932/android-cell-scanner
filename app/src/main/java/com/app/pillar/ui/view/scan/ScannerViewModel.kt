@@ -4,16 +4,21 @@ import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
+import com.app.pillar.data.scan_search.ScanGetTaskParam
 import com.app.pillar.data.scan_search.ScanParam
+import com.app.pillar.domain.model.task.StartStopRequest
 import com.app.pillar.domain.usecase.scan.StartScanningUseCase
 import com.app.pillar.domain.usecase.scan.StopScanningUseCase
+import com.app.pillar.domain.usecase.task.TaskUseCase
 import com.app.pillar.scanner.foreground.CellScannerService
 import com.app.pillar.ui.view.base.BaseViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class ScannerViewModel(
     private val startScanningUseCase: StartScanningUseCase,
-    private val stopScanningUseCase: StopScanningUseCase
+    private val stopScanningUseCase: StopScanningUseCase,
+    private val taskUseCase: TaskUseCase
 ) : BaseViewModel() {
 
     private val _isScanning = MutableLiveData(false)
@@ -36,6 +41,12 @@ class ScannerViewModel(
 
     private val _mnc1 = MutableLiveData<Int?>()
     val getMNC1: LiveData<Int?> = _mnc1
+
+    private val _succeedStartStop = MutableLiveData<StartStopRequest?>()
+    val succeedStartStop: LiveData<StartStopRequest?> = _succeedStartStop
+
+    private val _succeedGetTaskList = MutableLiveData<MutableList<ScanGetTaskParam>?>()
+    val succeedGetTaskList: LiveData<MutableList<ScanGetTaskParam>?> = _succeedGetTaskList
 
     fun resetParameters() {
         _scanDetailParam.value = mutableListOf()
@@ -153,6 +164,41 @@ class ScannerViewModel(
                 _currentOperatorName.postValue(operatorName)
             } catch (e: Exception) {
                 e.printStackTrace()
+            }
+        }
+    }
+
+    fun startStop(request: StartStopRequest) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val response = taskUseCase.startStop(request)
+
+                if (response.isSuccessful) {
+                    response.body()?.let { it ->
+                        _succeedStartStop.postValue(StartStopRequest(it.uid, it.action))
+                    }
+                }
+            } catch (throwable: Throwable) {
+                _succeedStartStop.postValue(null)
+                throwable.printStackTrace()
+            }
+        }
+    }
+
+    fun getAssignedTaskList() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val response = taskUseCase.getScanTask()
+
+                if (response.isSuccessful) {
+                    response.body()?.let { it ->
+                        val scanTaskList = it.map { ScanGetTaskParam(it.id, it.uid, it.name) }.toMutableList()
+                        _succeedGetTaskList.postValue(scanTaskList)
+                    }
+                }
+            } catch (throwable: Throwable) {
+                _succeedGetTaskList.postValue(null)
+                throwable.printStackTrace()
             }
         }
     }

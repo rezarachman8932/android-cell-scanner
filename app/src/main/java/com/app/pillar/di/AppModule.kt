@@ -7,10 +7,13 @@ import com.app.pillar.data.repository.CellScannerRepositoryImpl
 import com.app.pillar.data.repository.ConfigRepositoryImpl
 import com.app.pillar.data.repository.LoginRepositoryImpl
 import com.app.pillar.data.repository.SessionRepositoryImpl
+import com.app.pillar.data.repository.TaskRepositoryImpl
 import com.app.pillar.domain.repository.CellScannerRepository
 import com.app.pillar.domain.repository.ConfigRepository
 import com.app.pillar.domain.repository.LoginRepository
 import com.app.pillar.domain.repository.SessionRepository
+import com.app.pillar.domain.repository.TaskRepository
+import com.app.pillar.domain.service.TaskAPIService
 import com.app.pillar.domain.service.UserAPIService
 import com.app.pillar.domain.usecase.scan.StartScanningUseCase
 import com.app.pillar.domain.usecase.scan.StopScanningUseCase
@@ -18,6 +21,7 @@ import com.app.pillar.domain.usecase.csv.GetFileSessionUseCase
 import com.app.pillar.domain.usecase.login.LoginUseCase
 import com.app.pillar.domain.usecase.sim.GetSimModeUseCase
 import com.app.pillar.domain.usecase.sim.SetSimModeUseCase
+import com.app.pillar.domain.usecase.task.TaskUseCase
 import com.app.pillar.scanner.CellScanner
 import com.app.pillar.scanner.collector.BatteryInfoCollector
 import com.app.pillar.scanner.collector.DeviceInfoCollector
@@ -69,9 +73,13 @@ val appModule = module {
     single<ConfigRepository> { ConfigRepositoryImpl(androidContext()) }
     single<SessionRepository> { SessionRepositoryImpl() }
 
-    // API
+    // User Management API
     single { APIService.create<UserAPIService>(get()) }
     single<LoginRepository> { LoginRepositoryImpl(get()) }
+
+    // Task API
+    single { APIService.create<TaskAPIService>(get()) }
+    single<TaskRepository> { TaskRepositoryImpl(get()) }
 
     // Use Cases
     factory { StartScanningUseCase(get()) }
@@ -80,9 +88,10 @@ val appModule = module {
     factory { SetSimModeUseCase(get()) }
     factory { GetFileSessionUseCase(get()) }
     factory { LoginUseCase(get(), get()) }
+    factory { TaskUseCase(get()) }
 
     // ViewModel
-    viewModel { ScannerViewModel(get(), get()) }
+    viewModel { ScannerViewModel(get(), get(), get()) }
     viewModel { SettingViewModel(get(), get()) }
     viewModel { SessionViewModel(get()) }
     viewModel { LoginViewModel(get()) }
