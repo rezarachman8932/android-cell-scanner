@@ -27,6 +27,7 @@
     <string name="text_starting_a_scan">Starting a Scan</string>
     <string name="text_select_task">Select Task</string>
     <string name="text_scan_without_marking">Scan Without Marking</string>
+    <string name="text_task">Task</string>
 
     <!-- Notification -->
     <string name="notification_you_are_entering">You are entering</string>
