@@ -124,11 +124,86 @@ object SimInfoHelper {
             val operatorMNCs = getMNCsFromOperator(operator)
             if (operatorMNCs.isEmpty()) continue
             if (operatorMNCs.any { mnc ->
-                    isSelectedOperatorMatched(context, mnc)
-                }) { return true }
+                isSelectedOperatorMatched(context, mnc)
+            }) { return true }
         }
 
         return false
+    }
+
+    fun isOneCellIdExists(dataList: MutableList<ScanParam>): Boolean {
+        if (dataList.size == 1) {
+            return !dataList[0].cellId.isNullOrEmpty()
+        }
+        return false
+    }
+
+    fun isOneENodeBAndSectorIdExist(dataList: MutableList<ScanParam>): Boolean {
+        if (dataList.size == 1) {
+            return !dataList[0].eNodeB.isNullOrEmpty() && !dataList[0].sectorId.isNullOrEmpty()
+        }
+        return false
+    }
+
+    fun isTheRequestContainsEciAndENodeBSectorId(targets: MutableList<ScanParam>): Boolean {
+        // Rule 1: at most 2 objects, must be exactly 2 to match the requirement
+        if (targets.size != 2) return false
+
+        // Rule 2: identify roles
+        val eciTarget = targets.firstOrNull { it.cellId != null }
+        val eNodeBSectorTarget = targets.firstOrNull {
+            it.eNodeB != null && it.sectorId != null
+        }
+
+        // Must have exactly one of each
+        if (eciTarget == null || eNodeBSectorTarget == null) return false
+
+        // Rule 3: same RAT
+        if (eciTarget.rat == null || eciTarget.rat != eNodeBSectorTarget.rat) {
+            return false
+        }
+
+        // Rule 4: operators must exist and be different
+        val eciMNCs = getMNCsFromOperator(eciTarget.operator!!)
+        val eNodeBMNCs = getMNCsFromOperator(eNodeBSectorTarget.operator!!)
+
+        // Operators must be different → no shared MNC
+        if (eciMNCs.isEmpty() || eNodeBMNCs.isEmpty()) return false
+        if (eciMNCs.intersect(eNodeBMNCs).isNotEmpty()) return false
+
+        return true
+    }
+
+    fun areTwoCellIdsExist(targets: MutableList<ScanParam>): Boolean {
+        if (targets.size != 2) return false
+
+        val first = targets[0]
+        val second = targets[1]
+
+        val firstMNC = getMNCsFromOperator(first.operator!!).first()
+        val secondMNC = getMNCsFromOperator(second.operator!!).first()
+
+        return firstMNC == secondMNC
+                && first.rat != null
+                && first.rat == second.rat
+                && first.cellId != null
+                && second.cellId != null
+    }
+
+    fun areTwoSectorIdAndENodeBExist(targets: MutableList<ScanParam>): Boolean {
+        if (targets.size != 2) return false
+
+        val first = targets[0]
+        val second = targets[1]
+
+        val firstMNC = getMNCsFromOperator(first.operator!!).first()
+        val secondMNC = getMNCsFromOperator(second.operator!!).first()
+
+        return firstMNC == secondMNC
+                && first.rat != null
+                && first.rat == second.rat
+                && (first.eNodeB != null && first.sectorId != null)
+                && (second.eNodeB != null && second.sectorId != null)
     }
 
 }

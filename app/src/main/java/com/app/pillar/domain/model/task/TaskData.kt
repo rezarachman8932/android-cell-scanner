@@ -23,13 +23,14 @@ data class StartStopRequest(
     @Json(name = "action") val action: String,
     @Json(name = "session_type") val sessionType: String? = null,
     @Json(name = "task_uid") val taskUid: String? = null,
+    @Json(name = "targets") val targets: MutableList<Target>? = null
 )
 
 data class Target(
-    @Json(name = "rat_code") val ratCode: Int,
+    @Json(name = "rat_code") val ratCode: String,
     @Json(name = "operator_mnc") val operatorMnc: String? = null,
     @Json(name = "operator_name") val operatorName: String? = null,
-    @Json(name = "eci") val eci: String? = null,
+    @Json(name = "eci") val eci: Int? = null,
     @Json(name = "enodeb_id") val eNodeBId: String? = null,
     @Json(name = "ecell_id") val eCellId: String? = null
 )

@@ -26,7 +26,6 @@ class ScanDialog(private val context: Context) {
     companion object {
         const val ERROR_CELL_ID_REQUIRED = 0
         const val ERROR_SECTOR_ID_E_NODE_B_REQUIRED = 1
-        const val ERROR_SAME_OPERATOR = 2
     }
 
     fun showDialog(listener: OnDialogActionListener?) {
@@ -206,12 +205,6 @@ class ScanDialog(private val context: Context) {
             }
 
             if (viewSecondMarkedCell.isVisible) {
-                if (selectedOperatorName == selectedOperatorNameSecond) {
-                    listener?.onRequireParameterError(ERROR_SAME_OPERATOR)
-                    dialog.dismiss()
-                    return@setOnClickListener
-                }
-
                 if (selectedCellInfoIndexSecond == 0) {
                     val cellId = editCellIdSecond.text.toString()
 
