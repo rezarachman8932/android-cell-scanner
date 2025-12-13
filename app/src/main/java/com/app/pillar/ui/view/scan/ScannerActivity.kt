@@ -15,6 +15,7 @@ import com.app.pillar.broadcast.ScanResultBroadcaster
 import com.app.pillar.data.confirmation.ConfirmationDialogParam
 import com.app.pillar.data.scan_search.ScanGetTaskParam
 import com.app.pillar.data.scan_search.ScanParam
+import com.app.pillar.data.scan_search.StartStopScanningParam
 import com.app.pillar.databinding.ActivityScannerBinding
 import com.app.pillar.domain.model.scan.CellScanResult
 import com.app.pillar.helper.PayloadHelper
@@ -43,6 +44,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     private var isErrorOverlayShowing = false
     private var dataMarkedCells = mutableListOf<ScanParam>()
     private var assignedTaskList = mutableListOf<ScanGetTaskParam>()
+    private lateinit var scanTaskParam: ScanGetTaskParam
 
     override fun inflateBinding(): ActivityScannerBinding {
         return ActivityScannerBinding.inflate(layoutInflater)
@@ -61,6 +63,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         observeLogout()
         observeStartStopScanning()
         observeGettingScanTaskList()
+        observeScanTaskParam()
 
         // Get scan task
         viewModel.getAssignedTaskList()
@@ -134,8 +137,19 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         }
     }
 
+    private fun observeScanTaskParam() {
+        viewModel.storedScanGetTaskParam.observe(this) {
+            if (it != null) {
+                scanTaskParam = it
+            }
+        }
+    }
+
     private fun observeStartStopScanning() {
-        viewModel.succeedStartStop.observe(this) {}
+        viewModel.succeedStartStop.observe(this) {
+            val scanParams = PayloadHelper.generateScanParamFromAssignedTask(scanTaskParam)
+            proceedScanning(scanParams)
+        }
     }
 
     private fun observeGettingScanTaskList() {
@@ -382,7 +396,12 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         val dialog = ScanSelectTaskDialog(this)
         dialog.showDialog(assignedTaskList, object : ScanSelectTaskDialog.OnSelectTaskActionListener {
             override fun onConfirmClicked(data: ScanGetTaskParam) {
-                proceedScanning(PayloadHelper.generateScanParamFromAssignedTask(data))
+                val mappedStartStopScanningParam = StartStopScanningParam(taskUid = data.uid)
+                val request = PayloadHelper.generateStartStopRequest(PayloadHelper.ACTION_START, mappedStartStopScanningParam)
+                request?.let { it ->
+                    viewModel.setScanGetTaskParam(data)
+                    viewModel.startStop(it)
+                }
             }
 
             override fun onCloseClicked() {}

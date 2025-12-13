@@ -8,6 +8,7 @@ import android.widget.AdapterView
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.Spinner
+import android.widget.TextView
 import com.app.pillar.R
 import com.app.pillar.data.scan_search.ScanGetTaskParam
 
@@ -28,6 +29,7 @@ class ScanSelectTaskDialog(private val context: Context) {
         val iconClose = dialogView.findViewById<ImageView>(R.id.icon_close)
         val viewButtonConfirm = dialogView.findViewById<FrameLayout>(R.id.view_confirm_assigned_task)
         val spinnerAssignedTask = dialogView.findViewById<Spinner>(R.id.spinner_assigned_task)
+        val textSelectedMarkedCells = dialogView.findViewById<TextView>(R.id.text_selected_marked_cells)
 
         val dialog = builder
             .setCancelable(false)
@@ -40,6 +42,14 @@ class ScanSelectTaskDialog(private val context: Context) {
             val taskAdapter = ScanAdapter(context, taskNames)
 
             selectedTaskIndex = 0
+
+            val builder = StringBuilder()
+            for (info in assignedTaskList[0].cellSites) {
+                builder.append("${info.rat} - ${info.operatorName}\n")
+                builder.append("Marked Cell: ${info.eci}\n")
+                builder.append("\n")
+            }
+            textSelectedMarkedCells.text = builder.toString().trim()
 
             spinnerAssignedTask.adapter = taskAdapter
             spinnerAssignedTask.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {

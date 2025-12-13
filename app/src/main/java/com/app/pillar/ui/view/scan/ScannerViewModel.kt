@@ -49,6 +49,9 @@ class ScannerViewModel(
     private val _succeedGetTaskList = MutableLiveData<MutableList<ScanGetTaskParam>?>()
     val succeedGetTaskList: LiveData<MutableList<ScanGetTaskParam>?> = _succeedGetTaskList
 
+    private val _storedScanGetTaskParam = MutableLiveData<ScanGetTaskParam?>()
+    val storedScanGetTaskParam: LiveData<ScanGetTaskParam?> = _storedScanGetTaskParam
+
     fun resetParameters() {
         _scanDetailParam.value = mutableListOf()
         _currentCellId.value = ""
@@ -56,6 +59,7 @@ class ScannerViewModel(
         _currentENodeB.value = ""
         _currentOperatorName.value = ""
         _mnc1.value = null
+        _storedScanGetTaskParam.value = null
     }
 
     fun setCurrentState(
@@ -76,6 +80,16 @@ class ScannerViewModel(
 
         if (eNodeB != null) {
             setCurrentENodeB(eNodeB)
+        }
+    }
+
+    fun setScanGetTaskParam(param: ScanGetTaskParam) {
+        viewModelScope.launch {
+            try {
+                _storedScanGetTaskParam.postValue(param)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 

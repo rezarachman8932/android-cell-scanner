@@ -14,7 +14,6 @@ object PayloadHelper {
     const val SESSION_TYPE_ADHOC_FREE = "adhoc_free"
     const val SESSION_TYPE_ADHOC_SEEK_E_NODE_B_SECTOR = "adhoc_seek_enodeb_sector"
     const val SESSION_TYPE_ADHOC_SEEK_ECI = "adhoc_seek_eci"
-    const val SESSION_TYPE_ADHOC_SEEK_E_NODE_B = "adhoc_seek_enodeb"
 
     fun generateStartStopRequest(action: String, param: StartStopScanningParam): StartStopRequest? {
         // Stop scanning
@@ -122,8 +121,6 @@ object PayloadHelper {
 
                     return request
                 }
-
-                // TODO Free scan across multiple operator/RAT combinations
             }
 
             // Start scanning with assigned scan task
@@ -132,7 +129,7 @@ object PayloadHelper {
                     return StartStopRequest(
                         action = action,
                         sessionType = SESSION_TYPE_TASK,
-                        taskUid = param.taskUid
+                        taskUid = it
                     )
                 }
             }
@@ -149,6 +146,7 @@ object PayloadHelper {
             ScanParam(
                 rat = data.rat,
                 operator = data.operatorName,
+                sectorId = data.id.toString(),
                 cellId = data.eci.toString(),
                 eNodeB = data.eNodeBId.toString()
             )
