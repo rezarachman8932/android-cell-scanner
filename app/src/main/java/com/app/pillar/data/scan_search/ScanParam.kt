@@ -5,5 +5,5 @@ data class ScanParam(
     val operator: String?,
     val cellId: String?,
     val eNodeB: String?,
-    val sectorId: String?
+    val sectorId: String? = null
 )

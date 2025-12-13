@@ -13,15 +13,18 @@ import androidx.lifecycle.lifecycleScope
 import com.app.pillar.R
 import com.app.pillar.broadcast.ScanResultBroadcaster
 import com.app.pillar.data.confirmation.ConfirmationDialogParam
+import com.app.pillar.data.scan_search.ScanGetTaskParam
 import com.app.pillar.data.scan_search.ScanParam
 import com.app.pillar.databinding.ActivityScannerBinding
 import com.app.pillar.domain.model.scan.CellScanResult
+import com.app.pillar.helper.PayloadHelper
 import com.app.pillar.helper.PermissionHelper
 import com.app.pillar.helper.SimInfoHelper
 import com.app.pillar.ui.dialog.confirmation.ConfirmationDialog
 import com.app.pillar.ui.dialog.error.ErrorDialog
 import com.app.pillar.ui.dialog.scan.ScanDialog
 import com.app.pillar.ui.dialog.scan.ScanOptionDialog
+import com.app.pillar.ui.dialog.scan.ScanSelectTaskDialog
 import com.app.pillar.ui.view.base.BaseActivity
 import com.app.pillar.ui.view.login.LoginViewModel
 import com.app.pillar.ui.view.session.SessionActivity
@@ -39,6 +42,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     private var isConfirmationOverlayShowing = false
     private var isErrorOverlayShowing = false
     private var dataMarkedCells = mutableListOf<ScanParam>()
+    private var assignedTaskList = mutableListOf<ScanGetTaskParam>()
 
     override fun inflateBinding(): ActivityScannerBinding {
         return ActivityScannerBinding.inflate(layoutInflater)
@@ -57,6 +61,9 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         observeLogout()
         observeStartStopScanning()
         observeGettingScanTaskList()
+
+        // Get scan task
+        viewModel.getAssignedTaskList()
     }
 
     override fun onStart() {
@@ -132,7 +139,9 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     }
 
     private fun observeGettingScanTaskList() {
-        viewModel.succeedGetTaskList.observe(this) {}
+        viewModel.succeedGetTaskList.observe(this) {
+            assignedTaskList = it ?: mutableListOf()
+        }
     }
 
     private fun handleCellIdParam(givenParams: ScanParam, scannedCellId: String, data: CellScanResult) {
@@ -305,7 +314,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         val scanOptionDialog = ScanOptionDialog(this)
         scanOptionDialog.showDialog(object : ScanOptionDialog.OnOptionActionListener {
             override fun onSelectTaskClicked() {
-                //todo show scan task list overlay
+                showSelectTask()
             }
 
             override fun onMarkManuallyClicked() {
@@ -366,6 +375,17 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             override fun onCancelClicked() {
                 isConfirmationOverlayShowing = false
             }
+        })
+    }
+
+    private fun showSelectTask() {
+        val dialog = ScanSelectTaskDialog(this)
+        dialog.showDialog(assignedTaskList, object : ScanSelectTaskDialog.OnSelectTaskActionListener {
+            override fun onConfirmClicked(data: ScanGetTaskParam) {
+                proceedScanning(PayloadHelper.generateScanParamFromAssignedTask(data))
+            }
+
+            override fun onCloseClicked() {}
         })
     }
 

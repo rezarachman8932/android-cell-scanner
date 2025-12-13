@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
+import com.app.pillar.data.scan_search.ScanCellInfoParam
 import com.app.pillar.data.scan_search.ScanGetTaskParam
 import com.app.pillar.data.scan_search.ScanParam
 import com.app.pillar.domain.model.task.StartStopRequest
@@ -192,7 +193,25 @@ class ScannerViewModel(
 
                 if (response.isSuccessful) {
                     response.body()?.let { it ->
-                        val scanTaskList = it.map { ScanGetTaskParam(it.id, it.uid, it.name) }.toMutableList()
+                        val scanTaskList = it.map {
+                            ScanGetTaskParam(
+                                it.id,
+                                it.uid,
+                                it.name,
+                                it.cellSites.map { cellSite ->
+                                    ScanCellInfoParam(
+                                        cellSite.id,
+                                        cellSite.tacLac,
+                                        cellSite.eNodeBId,
+                                        cellSite.eci,
+                                        cellSite.rat.code,
+                                        cellSite.operator.id,
+                                        cellSite.operator.mnc,
+                                        cellSite.operator.name
+                                    )
+                                }.toMutableList()
+                            )
+                        }.toMutableList()
                         _succeedGetTaskList.postValue(scanTaskList)
                     }
                 }

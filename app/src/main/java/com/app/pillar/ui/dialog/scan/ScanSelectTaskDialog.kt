@@ -33,21 +33,24 @@ class ScanSelectTaskDialog(private val context: Context) {
             .setCancelable(false)
             .create()
 
-        val taskNames = assignedTaskList.map { it.name }
-        val taskAdapter = ScanAdapter(context, taskNames)
-
         var selectedTaskIndex: Int = -1
+
         if (assignedTaskList.isNotEmpty()) {
+            val taskNames = assignedTaskList.map { it.name }
+            val taskAdapter = ScanAdapter(context, taskNames)
+
             selectedTaskIndex = 0
-        }
 
-        spinnerAssignedTask.adapter = taskAdapter
-        spinnerAssignedTask.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
-                selectedTaskIndex = position
+            spinnerAssignedTask.adapter = taskAdapter
+            spinnerAssignedTask.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
+                    selectedTaskIndex = position
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>) {}
             }
-
-            override fun onNothingSelected(parent: AdapterView<*>) {}
+        } else {
+            viewButtonConfirm.isEnabled = false
         }
 
         iconClose.setOnClickListener {
