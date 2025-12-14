@@ -1,18 +1,45 @@
 package com.app.pillar.helper
 
 import android.content.Context
-import android.media.MediaPlayer
+import android.media.Ringtone
+import android.media.RingtoneManager
+import android.os.Handler
+import android.os.Looper
 
 object SoundHelper {
 
-    fun play(context: Context, resId: Int) {
+    private var ringtone: Ringtone? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var stopRunnable: Runnable? = null
+
+    fun play(context: Context, durationMs: Long = 1500L) {
         try {
-            val player = MediaPlayer.create(context, resId)
-            player.start()
-            player.setOnCompletionListener { it.release() }
-        } catch (exception: Exception) {
-            exception.message
-        }
+            if (ringtone == null) {
+                val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                ringtone = RingtoneManager.getRingtone(
+                    context.applicationContext,
+                    uri
+                )
+            }
+
+            if (ringtone?.isPlaying == true) return
+
+            ringtone?.play()
+
+            // 🔒 HARD STOP after duration
+            stopRunnable?.let { handler.removeCallbacks(it) }
+            stopRunnable = Runnable { stop() }
+            handler.postDelayed(stopRunnable!!, durationMs)
+        } catch (_: Exception) {}
+    }
+
+    fun stop() {
+        try {
+            stopRunnable?.let { handler.removeCallbacks(it) }
+            stopRunnable = null
+
+            ringtone?.stop()
+        } catch (_: Exception) {}
     }
 
 }

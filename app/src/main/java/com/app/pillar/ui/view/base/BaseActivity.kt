@@ -35,7 +35,7 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
 
     companion object {
         const val REQUEST_CODE = 1001
-        const val DELAY_NOTIFICATION: Long = 3000
+        const val DELAY_NOTIFICATION: Long = 6000L // need to separate for delaying splash screen
         const val NOTIFICATION_ENTERING = 0
         const val NOTIFICATION_LEAVING = 1
         const val NOTIFICATION_ENTERING_NEIGHBOUR = 2
@@ -54,7 +54,7 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
     }
 
     private fun playNotification() {
-        SoundHelper.play(this, R.raw.notification)
+        SoundHelper.play(this)
     }
 
     protected fun showNotification(notificationType: Int, param1: String?, param2: String?) {
@@ -68,6 +68,8 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
 
         val title = inflatedViewNoButton.findViewById<TextView>(R.id.text_notification_title)
         val desc = inflatedViewNoButton.findViewById<TextView>(R.id.text_notification_desc)
+
+        playNotification()
 
         if (param1 == null && param2 == null) {
             if (notificationType == NOTIFICATION_ENTERING_NEIGHBOUR) {
@@ -105,12 +107,12 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
 
         placeholder.slideUp()
 
-//        playNotification()
-
         // Auto hide after seconds
         Handler(Looper.getMainLooper()).postDelayed({
             placeholder.removeAllViews()
             placeholder.slideDown()
+
+            SoundHelper.stop()
         }, DELAY_NOTIFICATION)
     }
 
