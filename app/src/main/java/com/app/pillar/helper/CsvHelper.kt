@@ -49,7 +49,9 @@ object CsvHelper {
             // CDMA
             "NID","BID","SID","CDMA DBM","EVDO DBM","CDMA ECIO","EVDO ECIO",
             // Battery & device
-            "BATTERY_PERCENT","BATTERY_TEMPERATURE","BATTERY_HEALTH","DEVICE_MODEL","DEVICE_ID"
+            "BATTERY_PERCENT","BATTERY_TEMPERATURE","BATTERY_HEALTH","DEVICE_MODEL","DEVICE_ID",
+            // Session ID
+            "SESSION_ID"
         )
 
         return headers

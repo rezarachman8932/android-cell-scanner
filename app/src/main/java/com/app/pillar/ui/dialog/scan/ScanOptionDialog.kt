@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.view.LayoutInflater
 import android.widget.FrameLayout
+import android.widget.ImageView
 import com.app.pillar.R
 
 class ScanOptionDialog(private val context: Context) {
@@ -24,6 +25,7 @@ class ScanOptionDialog(private val context: Context) {
         val viewSelectTask = dialogView.findViewById<FrameLayout>(R.id.view_select_task)
         val viewMarkManually = dialogView.findViewById<FrameLayout>(R.id.view_mark_manually)
         val viewScanWithoutMarking = dialogView.findViewById<FrameLayout>(R.id.view_scan_without_marking)
+        val iconClose = dialogView.findViewById<ImageView>(R.id.icon_close)
 
         val dialog = builder
             .setCancelable(false)
@@ -41,6 +43,10 @@ class ScanOptionDialog(private val context: Context) {
 
         viewScanWithoutMarking.setOnClickListener {
             listener?.onScanWithoutMarkingClicked()
+            dialog.dismiss()
+        }
+
+        iconClose.setOnClickListener {
             dialog.dismiss()
         }
 

@@ -26,7 +26,7 @@ object PayloadHelper {
                     val targets = targets.map {
                         val mnc = SimInfoHelper.getMNCsFromOperator(it.operator!!).first()
                         val strMnc = CsvHelper.addZeroPrefixMNC(mnc)
-                        Target(ratCode = it.rat!!, operatorMnc = strMnc, operatorName = it.operator, eci = it.cellId?.toInt())
+                        Target(ratCode = it.rat!!, operator_mnc = strMnc, operator_name = it.operator, eci = it.cellId?.toInt())
                     }
 
                     request = StartStopRequest(
@@ -43,7 +43,7 @@ object PayloadHelper {
                     val targets = targets.map {
                         val mnc = SimInfoHelper.getMNCsFromOperator(it.operator!!).first()
                         val strMnc = CsvHelper.addZeroPrefixMNC(mnc)
-                        Target(ratCode = it.rat!!, operatorMnc = strMnc, enodeb_id = it.eNodeB, ecell_id = it.sectorId)
+                        Target(ratCode = it.rat!!, operator_mnc = strMnc, enodeb_id = it.eNodeB, ecell_id = it.sectorId)
                     }
 
                     request = StartStopRequest(
@@ -60,7 +60,7 @@ object PayloadHelper {
                     val targets = targets.map {
                         val mnc = SimInfoHelper.getMNCsFromOperator(it.operator!!).first()
                         val strMnc = CsvHelper.addZeroPrefixMNC(mnc)
-                        Target(ratCode = it.rat!!, operatorMnc = strMnc, eci = it.cellId?.toInt())
+                        Target(ratCode = it.rat!!, operator_mnc = strMnc, eci = it.cellId?.toInt())
                     }
 
                     request = StartStopRequest(
@@ -77,7 +77,7 @@ object PayloadHelper {
                     val targets = targets.map {
                         val mnc = SimInfoHelper.getMNCsFromOperator(it.operator!!).first()
                         val strMnc = CsvHelper.addZeroPrefixMNC(mnc)
-                        Target(ratCode = it.rat!!, operatorMnc = strMnc, enodeb_id = it.eNodeB, ecell_id = it.sectorId)
+                        Target(ratCode = it.rat!!, operator_mnc = strMnc, enodeb_id = it.eNodeB, ecell_id = it.sectorId)
                     }
 
                     request = StartStopRequest(
@@ -95,7 +95,7 @@ object PayloadHelper {
                         val mnc = SimInfoHelper.getMNCsFromOperator(it.operator!!).first()
                         val strMnc = CsvHelper.addZeroPrefixMNC(mnc)
 
-                        var baseTarget = Target(ratCode = it.rat!!, operatorMnc = strMnc)
+                        var baseTarget = Target(ratCode = it.rat!!, operator_mnc = strMnc)
                         it.cellId?.let { eci ->
                             baseTarget = baseTarget.copy(eci = eci.toInt())
                         }

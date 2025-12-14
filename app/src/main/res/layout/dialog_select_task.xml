@@ -4,7 +4,7 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:padding="@dimen/dp_16"
-    android:background="@drawable/bg_navy_rounded_2">
+    android:background="@color/blue_navy_2">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -22,7 +22,7 @@
             android:gravity="center_horizontal"/>
 
         <ImageView
-            android:id="@+id/icon_close"
+            android:id="@+id/icon_close_task_option"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"

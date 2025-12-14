@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@drawable/bg_navy_rounded_2"
+    android:background="@color/blue_navy_2"
     android:padding="@dimen/dp_16">
 
     <LinearLayout

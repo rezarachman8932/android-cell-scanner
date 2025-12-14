@@ -27,7 +27,7 @@ class ScanSelectTaskDialog(private val context: Context) {
 
         builder.setView(dialogView)
 
-        val iconClose = dialogView.findViewById<ImageView>(R.id.icon_close)
+        val iconClose = dialogView.findViewById<ImageView>(R.id.icon_close_task_option)
         val viewButtonConfirm = dialogView.findViewById<FrameLayout>(R.id.view_confirm_assigned_task)
         val spinnerAssignedTask = dialogView.findViewById<Spinner>(R.id.spinner_assigned_task)
         val textSelectedMarkedCells = dialogView.findViewById<TextView>(R.id.text_selected_marked_cells)

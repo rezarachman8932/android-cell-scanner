@@ -25,8 +25,8 @@ data class StartStopRequest(
 
 data class Target(
     @Json(name = "rat_code") val ratCode: String,
-    @Json(name = "operator_mnc") val operatorMnc: String? = null,
-    @Json(name = "operator_name") val operatorName: String? = null,
+    @Json(name = "operator_mnc") val operator_mnc: String? = null,
+    @Json(name = "operator_name") val operator_name: String? = null,
     @Json(name = "eci") val eci: Int? = null,
     @Json(name = "enodeb_id") val enodeb_id: String? = null,
     @Json(name = "ecell_id") val ecell_id: String? = null

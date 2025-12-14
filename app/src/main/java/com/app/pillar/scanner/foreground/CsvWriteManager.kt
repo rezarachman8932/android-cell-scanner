@@ -8,6 +8,7 @@ import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
 import com.app.pillar.domain.model.scan.CellScanResult
 import com.app.pillar.domain.model.scan.WcdmaInfo
+import com.app.pillar.domain.repository.ConfigRepository
 import com.app.pillar.ext.fmt
 import com.app.pillar.helper.CsvHelper
 import com.app.pillar.helper.SimInfoHelper
@@ -36,6 +37,7 @@ class CsvWriterManager(
     private val context: Context,
     private val sessionId: String,
     private val rotateIntervalMs: Long = 1 * 60 * 1000L, // default 1 minute
+    private val configRepository: ConfigRepository
 ) {
     private val lock = ReentrantLock()
     private var writer: BufferedWriter? = null
@@ -301,6 +303,7 @@ class CsvWriterManager(
         row.add(this.battery.batteryHealth.fmt())
         row.add(this.device.deviceModel.fmt())
         row.add(this.device.deviceId.fmt())
+        configRepository.getSessionId()?.let { row.add(it) }
 
         return row
     }
