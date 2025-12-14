@@ -31,7 +31,7 @@ object PayloadHelper {
 
                     request = StartStopRequest(
                         action = action,
-                        sessionType = SESSION_TYPE_ADHOC_SEEK_ECI,
+                        session_type = SESSION_TYPE_ADHOC_SEEK_ECI,
                         targets = targets.toMutableList()
                     )
 
@@ -43,12 +43,12 @@ object PayloadHelper {
                     val targets = targets.map {
                         val mnc = SimInfoHelper.getMNCsFromOperator(it.operator!!).first()
                         val strMnc = CsvHelper.addZeroPrefixMNC(mnc)
-                        Target(ratCode = it.rat!!, operatorMnc = strMnc, eNodeBId = it.eNodeB, eCellId = it.sectorId)
+                        Target(ratCode = it.rat!!, operatorMnc = strMnc, enodeb_id = it.eNodeB, ecell_id = it.sectorId)
                     }
 
                     request = StartStopRequest(
                         action = action,
-                        sessionType = SESSION_TYPE_ADHOC_SEEK_E_NODE_B_SECTOR,
+                        session_type = SESSION_TYPE_ADHOC_SEEK_E_NODE_B_SECTOR,
                         targets = targets.toMutableList()
                     )
 
@@ -65,7 +65,7 @@ object PayloadHelper {
 
                     request = StartStopRequest(
                         action = action,
-                        sessionType = SESSION_TYPE_ADHOC_SEEK_ECI,
+                        session_type = SESSION_TYPE_ADHOC_SEEK_ECI,
                         targets = targets.toMutableList()
                     )
 
@@ -77,12 +77,12 @@ object PayloadHelper {
                     val targets = targets.map {
                         val mnc = SimInfoHelper.getMNCsFromOperator(it.operator!!).first()
                         val strMnc = CsvHelper.addZeroPrefixMNC(mnc)
-                        Target(ratCode = it.rat!!, operatorMnc = strMnc, eNodeBId = it.eNodeB, eCellId = it.sectorId)
+                        Target(ratCode = it.rat!!, operatorMnc = strMnc, enodeb_id = it.eNodeB, ecell_id = it.sectorId)
                     }
 
                     request = StartStopRequest(
                         action = action,
-                        sessionType = SESSION_TYPE_ADHOC_SEEK_E_NODE_B_SECTOR,
+                        session_type = SESSION_TYPE_ADHOC_SEEK_E_NODE_B_SECTOR,
                         targets = targets.toMutableList()
                     )
 
@@ -100,17 +100,17 @@ object PayloadHelper {
                             baseTarget = baseTarget.copy(eci = eci.toInt())
                         }
                         it.eNodeB?.let { eNodeB ->
-                            baseTarget = baseTarget.copy(eNodeBId = eNodeB)
+                            baseTarget = baseTarget.copy(enodeb_id = eNodeB)
                         }
                         it.sectorId?.let { secTorId ->
-                            baseTarget = baseTarget.copy(eCellId = secTorId)
+                            baseTarget = baseTarget.copy(ecell_id = secTorId)
                         }
                         baseTarget
                     }
 
                     request = StartStopRequest(
                         action = action,
-                        sessionType = SESSION_TYPE_ADHOC_SEEK_ECI,
+                        session_type = SESSION_TYPE_ADHOC_SEEK_ECI,
                         targets = targets.toMutableList()
                     )
 
@@ -123,14 +123,11 @@ object PayloadHelper {
                 if (it.isNotEmpty()) {
                     return StartStopRequest(
                         action = action,
-                        sessionType = SESSION_TYPE_TASK,
-                        taskUid = it
+                        session_type = SESSION_TYPE_TASK,
+                        task_uid = it
                     )
                 }
             }
-
-            // Start scanning without any marked cell(s)
-            return StartStopRequest(action = action, sessionType = SESSION_TYPE_ADHOC_FREE)
         }
 
         return null

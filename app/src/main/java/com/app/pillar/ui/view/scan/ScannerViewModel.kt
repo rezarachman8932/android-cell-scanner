@@ -196,22 +196,22 @@ class ScannerViewModel(
     fun startStop(request: StartStopRequest) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val generatedRequest: StartStopRequest = if (request.action == PayloadHelper.ACTION_STOP) {
-                    request.copy(sessionId = taskUseCase.getSessionId())
+                val newRequest: StartStopRequest = if (request.action == PayloadHelper.ACTION_STOP) {
+                    StartStopRequest(action = request.action, session_id = taskUseCase.getSessionId())
                 } else {
                     request
                 }
 
-                val response = taskUseCase.startStop(generatedRequest)
+                val response = taskUseCase.startStop(newRequest)
                 if (response.isSuccessful) {
                     response.body()?.let { it ->
                         if (request.action == PayloadHelper.ACTION_START) {
-                            taskUseCase.saveSessionId(it.sessionId)
-                            _succeedStart.postValue(StartStopResponse(it.sessionId))
+                            taskUseCase.saveSessionId(it.session_id)
+                            _succeedStart.postValue(StartStopResponse(it.session_id))
                         } else {
-                            if (it.sessionId == taskUseCase.getSessionId()) {
+                            if (it.session_id == taskUseCase.getSessionId()) {
                                 taskUseCase.clearSessionId()
-                                _succeedStop.postValue(StartStopResponse(it.sessionId))
+                                _succeedStop.postValue(StartStopResponse(it.session_id))
                             }
                         }
                     }
@@ -239,11 +239,11 @@ class ScannerViewModel(
                                 it.id,
                                 it.uid,
                                 it.name,
-                                it.cellSites?.map { cellSite ->
+                                it.cell_sites?.map { cellSite ->
                                     ScanCellInfoParam(
                                         cellSite.id, // <- eCell ID / Sector ID
-                                        cellSite.tacLac,
-                                        cellSite.eNodeBId,
+                                        cellSite.tac_lac,
+                                        cellSite.enodeb_id,
                                         cellSite.eci, // <- Cell ID
                                         cellSite.rat.code,
                                         cellSite.operator.id,

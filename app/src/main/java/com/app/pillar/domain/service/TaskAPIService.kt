@@ -16,7 +16,7 @@ interface TaskAPIService {
         @Query("assigned_to_me") assignedToMe: Boolean
     ) : Response<MutableList<GetScanTaskResponse>>
 
-    @POST("scan-task/session/")
+    @POST("mobile-scan-sessions/")
     suspend fun startStop(
         @Body request: StartStopRequest
     ) : Response<StartStopResponse>

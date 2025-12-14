@@ -176,9 +176,9 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             viewModel.stopScanning(this@ScannerActivity)
             viewModel.resetParameters()
 
-            clearDisplayInformation()
-
             hideLoading()
+
+            clearDisplayInformation()
 
             showNotification(NOTIFICATION_WITH_ACTION, null, null)
         }
@@ -370,7 +370,10 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
 
             override fun onScanWithoutMarkingClicked() {
                 showLoading()
-                viewModel.startStop(StartStopRequest(action = PayloadHelper.ACTION_START))
+                viewModel.startStop(StartStopRequest(
+                    action = PayloadHelper.ACTION_START,
+                    session_type = PayloadHelper.SESSION_TYPE_ADHOC_FREE
+                ))
             }
         })
     }
