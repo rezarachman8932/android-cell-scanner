@@ -52,6 +52,7 @@
                         android:id="@+id/icon_logout"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
                         android:layout_marginEnd="@dimen/dp_8"
                         android:src="@drawable/ic_logout"/>
 

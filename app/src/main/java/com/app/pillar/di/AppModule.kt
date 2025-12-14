@@ -88,7 +88,7 @@ val appModule = module {
     factory { SetSimModeUseCase(get()) }
     factory { GetFileSessionUseCase(get()) }
     factory { LoginUseCase(get(), get()) }
-    factory { TaskUseCase(get()) }
+    factory { TaskUseCase(get(), get()) }
 
     // ViewModel
     viewModel { ScannerViewModel(get(), get(), get()) }

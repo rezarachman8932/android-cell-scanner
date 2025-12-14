@@ -8,6 +8,7 @@ import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
 import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
+import com.app.pillar.data.scan_search.ScanCellInfoParam
 import com.app.pillar.data.scan_search.ScanParam
 import com.app.pillar.domain.model.scan.CellScanResult
 import com.app.pillar.util.DataMapper
@@ -204,6 +205,18 @@ object SimInfoHelper {
                 && first.rat == second.rat
                 && (first.eNodeB != null && first.sectorId != null)
                 && (second.eNodeB != null && second.sectorId != null)
+    }
+
+    fun generateTaskDetail(selectedTaskCellSites: MutableList<ScanCellInfoParam>): String {
+        val builder = StringBuilder()
+
+        for (info in selectedTaskCellSites) {
+            builder.append("${info.rat} - ${info.operatorName}\n")
+            builder.append("Marked Cell: ${info.eci}\n")
+            builder.append("\n")
+        }
+
+        return builder.toString().trim()
     }
 
 }

@@ -8,14 +8,11 @@ data class GetScanTaskResponse(
     @Json(name = "name") val name: String,
     @Json(name = "created_by") val createdBy: User,
     @Json(name = "assignments") val assignments: MutableList<Assignment>,
-    @Json(name = "cell_sites") val cellSites: MutableList<CellSite>
+    @Json(name = "cell_sites") val cellSites: MutableList<CellSite>?
 )
 
 data class StartStopResponse(
-    @Json(name = "uid") val uid: String,
-    @Json(name = "action") val action: String,
-    @Json(name = "detail") val detail: String,
-    @Json(name = "session") val session: Session
+    @Json(name = "session_id") val sessionId: String
 )
 
 data class StartStopRequest(

@@ -16,11 +16,6 @@ object PayloadHelper {
     const val SESSION_TYPE_ADHOC_SEEK_ECI = "adhoc_seek_eci"
 
     fun generateStartStopRequest(action: String, param: StartStopScanningParam): StartStopRequest? {
-        // Stop scanning
-        if (action == ACTION_STOP) {
-            return StartStopRequest(action = action, sessionId = param.sessionId)
-        }
-
         if (action == ACTION_START) {
             var request: StartStopRequest
             val targets = param.targets
@@ -141,8 +136,8 @@ object PayloadHelper {
         return null
     }
 
-    fun generateScanParamFromAssignedTask(data: ScanGetTaskParam): MutableList<ScanParam> {
-        return data.cellSites.map { data ->
+    fun generateScanParamFromAssignedTask(data: ScanGetTaskParam?): MutableList<ScanParam> {
+        return data?.cellSites?.map { data ->
             ScanParam(
                 rat = data.rat,
                 operator = data.operatorName,
@@ -150,7 +145,7 @@ object PayloadHelper {
                 cellId = data.eci.toString(),
                 eNodeB = data.eNodeBId.toString()
             )
-        }.toMutableList()
+        }.orEmpty().toMutableList()
     }
 
 }

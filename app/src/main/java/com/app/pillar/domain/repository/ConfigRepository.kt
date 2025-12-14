@@ -18,9 +18,20 @@ interface ConfigRepository {
     fun isSimModeMultiple(): Boolean
 
     fun saveToken(token: String)
+
     fun saveRefreshToken(refreshToken: String)
+
     fun getToken(): String?
+
     fun getRefreshToken(): String?
+
     fun clearToken()
+
     fun clearRefreshToken()
+
+    fun saveSessionId(sessionId: String)
+
+    fun getSessionId(): String?
+
+    fun clearSessionId()
 }

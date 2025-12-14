@@ -94,7 +94,7 @@ object APIService {
                 .header("Content-Type", "application/json")
                 .cacheControl(CacheControl.Builder().noCache().build())
             configRepository.getToken()?.takeIf { it.isNotBlank() }?.let { token ->
-                builder.header("X-CSRFTOKEN", token)
+                builder.header("Authorization", "Bearer $token")
             }
             chain.proceed(builder.build())
         }

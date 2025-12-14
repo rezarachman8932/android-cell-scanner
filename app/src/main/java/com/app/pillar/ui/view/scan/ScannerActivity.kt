@@ -18,6 +18,7 @@ import com.app.pillar.data.scan_search.ScanParam
 import com.app.pillar.data.scan_search.StartStopScanningParam
 import com.app.pillar.databinding.ActivityScannerBinding
 import com.app.pillar.domain.model.scan.CellScanResult
+import com.app.pillar.domain.model.task.StartStopRequest
 import com.app.pillar.helper.PayloadHelper
 import com.app.pillar.helper.PermissionHelper
 import com.app.pillar.helper.SimInfoHelper
@@ -44,7 +45,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     private var isErrorOverlayShowing = false
     private var dataMarkedCells = mutableListOf<ScanParam>()
     private var assignedTaskList = mutableListOf<ScanGetTaskParam>()
-    private lateinit var scanTaskParam: ScanGetTaskParam
+    private var scanTaskParam: StartStopScanningParam? = null
 
     override fun inflateBinding(): ActivityScannerBinding {
         return ActivityScannerBinding.inflate(layoutInflater)
@@ -61,12 +62,14 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
 
         // Observe API call
         observeLogout()
-        observeStartStopScanning()
+        observeStartScanning()
+        observeStopScanning()
         observeGettingScanTaskList()
         observeScanTaskParam()
 
         // Get scan task
         viewModel.getAssignedTaskList()
+        showLoading()
     }
 
     override fun onStart() {
@@ -138,23 +141,53 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     }
 
     private fun observeScanTaskParam() {
-        viewModel.storedScanGetTaskParam.observe(this) {
+        viewModel.storedStartStopScanningParam.observe(this) {
             if (it != null) {
                 scanTaskParam = it
             }
         }
     }
 
-    private fun observeStartStopScanning() {
-        viewModel.succeedStartStop.observe(this) {
-            val scanParams = PayloadHelper.generateScanParamFromAssignedTask(scanTaskParam)
-            proceedScanning(scanParams)
+    private fun observeStartScanning() {
+        viewModel.succeedStart.observe(this) {
+            hideLoading()
+
+            if (scanTaskParam != null) {
+                val targets = scanTaskParam?.targets
+                if (targets != null) {
+                    proceedScanning(targets)
+                } else {
+                    proceedScanning(mutableListOf())
+                }
+            } else {
+                proceedScanning(mutableListOf())
+            }
+        }
+    }
+
+    private fun observeStopScanning() {
+        viewModel.succeedStop.observe(this) {
+            setButtonState(
+                View.VISIBLE,
+                View.GONE,
+                getString(R.string.text_scanning_idle)
+            )
+
+            viewModel.stopScanning(this@ScannerActivity)
+            viewModel.resetParameters()
+
+            clearDisplayInformation()
+
+            hideLoading()
+
+            showNotification(NOTIFICATION_WITH_ACTION, null, null)
         }
     }
 
     private fun observeGettingScanTaskList() {
         viewModel.succeedGetTaskList.observe(this) {
             assignedTaskList = it ?: mutableListOf()
+            hideLoading()
         }
     }
 
@@ -336,7 +369,8 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             }
 
             override fun onScanWithoutMarkingClicked() {
-                proceedScanning(mutableListOf())
+                showLoading()
+                viewModel.startStop(StartStopRequest(action = PayloadHelper.ACTION_START))
             }
         })
     }
@@ -371,19 +405,8 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         dialog.showDialog(data, object : ConfirmationDialog.OnConfirmationActionListener {
             override fun onConfirmClicked() {
                 isConfirmationOverlayShowing = false
-
-                setButtonState(
-                    View.VISIBLE,
-                    View.GONE,
-                    getString(R.string.text_scanning_idle)
-                )
-
-                viewModel.stopScanning(this@ScannerActivity)
-                viewModel.resetParameters()
-
-                clearDisplayInformation()
-
-                showNotification(NOTIFICATION_WITH_ACTION, null, null)
+                showLoading()
+                viewModel.startStop(StartStopRequest(action = PayloadHelper.ACTION_STOP))
             }
 
             override fun onCancelClicked() {
@@ -396,10 +419,14 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         val dialog = ScanSelectTaskDialog(this)
         dialog.showDialog(assignedTaskList, object : ScanSelectTaskDialog.OnSelectTaskActionListener {
             override fun onConfirmClicked(data: ScanGetTaskParam) {
-                val mappedStartStopScanningParam = StartStopScanningParam(taskUid = data.uid)
+                val mappedStartStopScanningParam = StartStopScanningParam(
+                    taskUid = data.uid,
+                    targets = PayloadHelper.generateScanParamFromAssignedTask(data)
+                )
                 val request = PayloadHelper.generateStartStopRequest(PayloadHelper.ACTION_START, mappedStartStopScanningParam)
                 request?.let { it ->
-                    viewModel.setScanGetTaskParam(data)
+                    showLoading()
+                    viewModel.setStartStopScanningParam(mappedStartStopScanningParam)
                     viewModel.startStop(it)
                 }
             }
@@ -423,7 +450,15 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
                 isOverlayShowing = false
 
                 if (SimInfoHelper.isReadyToScan(this@ScannerActivity, dataList)) {
-                    proceedScanning(dataList)
+                    val request = PayloadHelper.generateStartStopRequest(
+                        PayloadHelper.ACTION_START,
+                        StartStopScanningParam(targets = dataList)
+                    )
+                    request?.let {
+                        showLoading()
+                        viewModel.setStartStopScanningParam(StartStopScanningParam(targets = dataList))
+                        viewModel.startStop(it)
+                    }
                 } else {
                     if (isErrorOverlayShowing) {
                         return

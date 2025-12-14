@@ -7,10 +7,13 @@ import androidx.lifecycle.viewModelScope
 import com.app.pillar.data.scan_search.ScanCellInfoParam
 import com.app.pillar.data.scan_search.ScanGetTaskParam
 import com.app.pillar.data.scan_search.ScanParam
+import com.app.pillar.data.scan_search.StartStopScanningParam
 import com.app.pillar.domain.model.task.StartStopRequest
+import com.app.pillar.domain.model.task.StartStopResponse
 import com.app.pillar.domain.usecase.scan.StartScanningUseCase
 import com.app.pillar.domain.usecase.scan.StopScanningUseCase
 import com.app.pillar.domain.usecase.task.TaskUseCase
+import com.app.pillar.helper.PayloadHelper
 import com.app.pillar.scanner.foreground.CellScannerService
 import com.app.pillar.ui.view.base.BaseViewModel
 import kotlinx.coroutines.Dispatchers
@@ -22,11 +25,11 @@ class ScannerViewModel(
     private val taskUseCase: TaskUseCase
 ) : BaseViewModel() {
 
-    private val _isScanning = MutableLiveData(false)
-    val isScanning: LiveData<Boolean> get() = _isScanning
-
     private val _scanDetailParam = MutableLiveData<MutableList<ScanParam>>()
     val getScanDetailParam: LiveData<MutableList<ScanParam>> = _scanDetailParam
+
+    private val _storedStartStopScanningParam = MutableLiveData<StartStopScanningParam?>()
+    val storedStartStopScanningParam: LiveData<StartStopScanningParam?> = _storedStartStopScanningParam
 
     private val _currentCellId = MutableLiveData<String>()
     val currentCellId: LiveData<String> = _currentCellId
@@ -43,14 +46,21 @@ class ScannerViewModel(
     private val _mnc1 = MutableLiveData<Int?>()
     val getMNC1: LiveData<Int?> = _mnc1
 
-    private val _succeedStartStop = MutableLiveData<StartStopRequest?>()
-    val succeedStartStop: LiveData<StartStopRequest?> = _succeedStartStop
+    /**
+     * NO NEED TO CLEAN THESE VARIABLES BELOW RIGHT AFTER STOP SCANNING
+     */
+
+    private val _isScanning = MutableLiveData(false)
+    val isScanning: LiveData<Boolean> get() = _isScanning
+
+    private val _succeedStart = MutableLiveData<StartStopResponse?>()
+    val succeedStart: LiveData<StartStopResponse?> = _succeedStart
+
+    private val _succeedStop = MutableLiveData<StartStopResponse?>()
+    val succeedStop: LiveData<StartStopResponse?> = _succeedStop
 
     private val _succeedGetTaskList = MutableLiveData<MutableList<ScanGetTaskParam>?>()
     val succeedGetTaskList: LiveData<MutableList<ScanGetTaskParam>?> = _succeedGetTaskList
-
-    private val _storedScanGetTaskParam = MutableLiveData<ScanGetTaskParam?>()
-    val storedScanGetTaskParam: LiveData<ScanGetTaskParam?> = _storedScanGetTaskParam
 
     fun resetParameters() {
         _scanDetailParam.value = mutableListOf()
@@ -59,7 +69,7 @@ class ScannerViewModel(
         _currentENodeB.value = ""
         _currentOperatorName.value = ""
         _mnc1.value = null
-        _storedScanGetTaskParam.value = null
+        _storedStartStopScanningParam.value = null
     }
 
     fun setCurrentState(
@@ -83,10 +93,10 @@ class ScannerViewModel(
         }
     }
 
-    fun setScanGetTaskParam(param: ScanGetTaskParam) {
+    fun setStartStopScanningParam(param: StartStopScanningParam) {
         viewModelScope.launch {
             try {
-                _storedScanGetTaskParam.postValue(param)
+                _storedStartStopScanningParam.postValue(param)
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -186,15 +196,32 @@ class ScannerViewModel(
     fun startStop(request: StartStopRequest) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val response = taskUseCase.startStop(request)
+                val generatedRequest: StartStopRequest = if (request.action == PayloadHelper.ACTION_STOP) {
+                    request.copy(sessionId = taskUseCase.getSessionId())
+                } else {
+                    request
+                }
 
+                val response = taskUseCase.startStop(generatedRequest)
                 if (response.isSuccessful) {
                     response.body()?.let { it ->
-                        _succeedStartStop.postValue(StartStopRequest(it.uid, it.action))
+                        if (request.action == PayloadHelper.ACTION_START) {
+                            taskUseCase.saveSessionId(it.sessionId)
+                            _succeedStart.postValue(StartStopResponse(it.sessionId))
+                        } else {
+                            if (it.sessionId == taskUseCase.getSessionId()) {
+                                taskUseCase.clearSessionId()
+                                _succeedStop.postValue(StartStopResponse(it.sessionId))
+                            }
+                        }
                     }
                 }
             } catch (throwable: Throwable) {
-                _succeedStartStop.postValue(null)
+                if (request.action == PayloadHelper.ACTION_START) {
+                    _succeedStart.postValue(null)
+                } else {
+                    _succeedStop.postValue(null)
+                }
                 throwable.printStackTrace()
             }
         }
@@ -212,18 +239,18 @@ class ScannerViewModel(
                                 it.id,
                                 it.uid,
                                 it.name,
-                                it.cellSites.map { cellSite ->
+                                it.cellSites?.map { cellSite ->
                                     ScanCellInfoParam(
-                                        cellSite.id,
+                                        cellSite.id, // <- eCell ID / Sector ID
                                         cellSite.tacLac,
                                         cellSite.eNodeBId,
-                                        cellSite.eci,
+                                        cellSite.eci, // <- Cell ID
                                         cellSite.rat.code,
                                         cellSite.operator.id,
                                         cellSite.operator.mnc,
                                         cellSite.operator.name
                                     )
-                                }.toMutableList()
+                                }.orEmpty().toMutableList()
                             )
                         }.toMutableList()
                         _succeedGetTaskList.postValue(scanTaskList)

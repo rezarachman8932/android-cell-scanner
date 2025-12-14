@@ -11,6 +11,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import com.app.pillar.R
 import com.app.pillar.data.scan_search.ScanGetTaskParam
+import com.app.pillar.helper.SimInfoHelper
 
 class ScanSelectTaskDialog(private val context: Context) {
 
@@ -43,18 +44,26 @@ class ScanSelectTaskDialog(private val context: Context) {
 
             selectedTaskIndex = 0
 
-            val builder = StringBuilder()
-            for (info in assignedTaskList[0].cellSites) {
-                builder.append("${info.rat} - ${info.operatorName}\n")
-                builder.append("Marked Cell: ${info.eci}\n")
-                builder.append("\n")
+            val cellSites = assignedTaskList[0].cellSites
+            if (cellSites.isNotEmpty()) {
+                textSelectedMarkedCells.text = SimInfoHelper.generateTaskDetail(cellSites)
+            } else {
+                textSelectedMarkedCells.visibility = View.GONE
             }
-            textSelectedMarkedCells.text = builder.toString().trim()
 
             spinnerAssignedTask.adapter = taskAdapter
             spinnerAssignedTask.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
                     selectedTaskIndex = position
+
+                    val selectedTaskCellSites = assignedTaskList[position].cellSites
+
+                    if (selectedTaskCellSites.isNotEmpty()) {
+                        textSelectedMarkedCells.text = SimInfoHelper.generateTaskDetail(selectedTaskCellSites)
+                        textSelectedMarkedCells.visibility = View.VISIBLE
+                    } else {
+                        textSelectedMarkedCells.visibility = View.GONE
+                    }
                 }
 
                 override fun onNothingSelected(parent: AdapterView<*>) {}
