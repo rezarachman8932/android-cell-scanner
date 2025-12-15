@@ -23,10 +23,12 @@ import com.app.pillar.scanner.collector.DeviceInfoCollector
 import com.app.pillar.ui.view.login.LoginActivity
 import com.app.pillar.ui.view.scan.ScannerActivity
 import com.google.android.material.snackbar.Snackbar
+import androidx.core.view.isVisible
 
 abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
 
     private var dialog: Dialog? = null
+    private lateinit var placeholder: FrameLayout
 
     private var _binding: VB? = null
     protected val binding get() = _binding!!
@@ -35,7 +37,8 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
 
     companion object {
         const val REQUEST_CODE = 1001
-        const val DELAY_NOTIFICATION: Long = 6000L // need to separate for delaying splash screen
+        const val DELAY_NOTIFICATION: Long = 3000L
+        const val DELAY_SPLASH_SCREEN: Long = 3000L
         const val NOTIFICATION_ENTERING = 0
         const val NOTIFICATION_LEAVING = 1
         const val NOTIFICATION_ENTERING_NEIGHBOUR = 2
@@ -58,7 +61,13 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
     }
 
     protected fun showNotification(notificationType: Int, param1: String?, param2: String?) {
-        val placeholder = findViewById<FrameLayout>(R.id.view_warning_notification)
+        placeholder = findViewById(R.id.view_warning_notification)
+
+        if (placeholder.isVisible) {
+            return
+        }
+
+        placeholder.removeAllViews()
 
         val inflatedViewNoButton = layoutInflater.inflate(
             R.layout.view_notification,

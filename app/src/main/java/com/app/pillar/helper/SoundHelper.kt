@@ -25,11 +25,6 @@ object SoundHelper {
             if (ringtone?.isPlaying == true) return
 
             ringtone?.play()
-
-            // 🔒 HARD STOP after duration
-            stopRunnable?.let { handler.removeCallbacks(it) }
-            stopRunnable = Runnable { stop() }
-            handler.postDelayed(stopRunnable!!, durationMs)
         } catch (_: Exception) {}
     }
 

@@ -30,7 +30,7 @@ class SplashActivity : BaseActivity<ActivitySplashBinding>() {
 
     private fun checkNavigation(loggedIn: Boolean) {
         lifecycleScope.launch {
-            delay(DELAY_NOTIFICATION)
+            delay(DELAY_SPLASH_SCREEN)
 
             if (loggedIn) {
                 navigateToScanPage()
