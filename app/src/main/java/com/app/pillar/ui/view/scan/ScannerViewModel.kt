@@ -59,6 +59,9 @@ class ScannerViewModel(
     private val _succeedStop = MutableLiveData<StartStopResponse?>()
     val succeedStop: LiveData<StartStopResponse?> = _succeedStop
 
+    private val _errorStartScanning = MutableLiveData<Boolean>()
+    val errorStartScanning: LiveData<Boolean> = _errorStartScanning
+
     private val _succeedGetTaskList = MutableLiveData<MutableList<ScanGetTaskParam>?>()
     val succeedGetTaskList: LiveData<MutableList<ScanGetTaskParam>?> = _succeedGetTaskList
 
@@ -215,14 +218,21 @@ class ScannerViewModel(
                             }
                         }
                     }
+                } else {
+                    if (request.action == PayloadHelper.ACTION_START) {
+                        if (response.code() == 403 || response.message() == "Forbidden") {
+                            _errorStartScanning.postValue(true)
+                        }
+                    }
                 }
             } catch (throwable: Throwable) {
+                throwable.printStackTrace()
+
                 if (request.action == PayloadHelper.ACTION_START) {
                     _succeedStart.postValue(null)
                 } else {
                     _succeedStop.postValue(null)
                 }
-                throwable.printStackTrace()
             }
         }
     }

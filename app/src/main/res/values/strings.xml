@@ -45,6 +45,8 @@
     <string name="notification_not_able_to_logout">Scanning in progress. You need to stop it first!</string>
     <string name="notification_logout_failed">Logout failed!</string>
     <string name="notification_logout">Are you sure want to logout from GeoScan?</string>
+    <string name="notification_must_belong_to_the_same_organization">You must belong to the same organization as the task creator!</string>
+    <string name="notification_start_stop_scan_failed">Something wrong happened. Please try again!</string>
 
     <!-- Error -->
     <string name="error_cell_id_required">Cell ID is empty!</string>

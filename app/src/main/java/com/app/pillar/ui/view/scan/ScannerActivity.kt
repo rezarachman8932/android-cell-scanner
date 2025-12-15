@@ -64,6 +64,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         observeLogout()
         observeStartScanning()
         observeStopScanning()
+        observeErrorStartScanning()
         observeGettingScanTaskList()
         observeScanTaskParam()
 
@@ -149,7 +150,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     }
 
     private fun observeStartScanning() {
-        viewModel.succeedStart.observe(this) {
+        viewModel.succeedStart.observe(this) { response ->
             hideLoading()
 
             if (scanTaskParam != null) {
@@ -181,6 +182,15 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             clearDisplayInformation()
 
             showNotification(NOTIFICATION_WITH_ACTION, null, null)
+        }
+    }
+
+    private fun observeErrorStartScanning() {
+        viewModel.errorStartScanning.observe(this) { isError ->
+            if (isError) {
+                hideLoading()
+                showForbiddenOrOtherProblems(findViewById(R.id.root_layout))
+            }
         }
     }
 
