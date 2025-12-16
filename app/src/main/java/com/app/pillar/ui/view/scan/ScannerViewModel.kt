@@ -10,6 +10,7 @@ import com.app.pillar.data.scan_search.ScanParam
 import com.app.pillar.data.scan_search.StartStopScanningParam
 import com.app.pillar.domain.model.task.StartStopRequest
 import com.app.pillar.domain.model.task.StartStopResponse
+import com.app.pillar.domain.usecase.login.UserUseCase
 import com.app.pillar.domain.usecase.scan.StartScanningUseCase
 import com.app.pillar.domain.usecase.scan.StopScanningUseCase
 import com.app.pillar.domain.usecase.task.TaskUseCase
@@ -22,8 +23,9 @@ import kotlinx.coroutines.launch
 class ScannerViewModel(
     private val startScanningUseCase: StartScanningUseCase,
     private val stopScanningUseCase: StopScanningUseCase,
-    private val taskUseCase: TaskUseCase
-) : BaseViewModel() {
+    private val taskUseCase: TaskUseCase,
+    private val userUseCase: UserUseCase
+) : BaseViewModel(userUseCase) {
 
     private val _scanDetailParam = MutableLiveData<MutableList<ScanParam>>()
     val getScanDetailParam: LiveData<MutableList<ScanParam>> = _scanDetailParam
@@ -59,8 +61,11 @@ class ScannerViewModel(
     private val _succeedStop = MutableLiveData<StartStopResponse?>()
     val succeedStop: LiveData<StartStopResponse?> = _succeedStop
 
-    private val _errorStartScanning = MutableLiveData<Boolean>()
-    val errorStartScanning: LiveData<Boolean> = _errorStartScanning
+    private val _errorStartStopScanning = MutableLiveData<Int>()
+    val errorStartStopScanning: LiveData<Int> = _errorStartStopScanning
+
+    private val _errorGetScanTask = MutableLiveData<Int>()
+    val errorGetScanTask: LiveData<Int> = _errorGetScanTask
 
     private val _succeedGetTaskList = MutableLiveData<MutableList<ScanGetTaskParam>?>()
     val succeedGetTaskList: LiveData<MutableList<ScanGetTaskParam>?> = _succeedGetTaskList
@@ -206,6 +211,7 @@ class ScannerViewModel(
                 }
 
                 val response = taskUseCase.startStop(newRequest)
+
                 if (response.isSuccessful) {
                     response.body()?.let { it ->
                         if (request.action == PayloadHelper.ACTION_START) {
@@ -218,21 +224,19 @@ class ScannerViewModel(
                             }
                         }
                     }
-                } else {
+                } else if (response.code() == 403 || response.message() == "Forbidden") {
                     if (request.action == PayloadHelper.ACTION_START) {
-                        if (response.code() == 403 || response.message() == "Forbidden") {
-                            _errorStartScanning.postValue(true)
-                        }
+                        _errorStartStopScanning.postValue(response.code())
                     }
+                } else if (response.code() == 401) {
+                    refreshToken(
+                        onSuccess = { startStop(request) },
+                        onFailure = { _errorStartStopScanning.postValue(response.code()) }
+                    )
                 }
             } catch (throwable: Throwable) {
+                _errorStartStopScanning.postValue(0)
                 throwable.printStackTrace()
-
-                if (request.action == PayloadHelper.ACTION_START) {
-                    _succeedStart.postValue(null)
-                } else {
-                    _succeedStop.postValue(null)
-                }
             }
         }
     }
@@ -252,7 +256,7 @@ class ScannerViewModel(
                                 it.cell_sites?.map { cellSite ->
                                     ScanCellInfoParam(
                                         cellSite.id, // <- eCell ID / Sector ID
-                                        cellSite.tac_lac,
+                                        cellSite.tac_lac ?: 0,
                                         cellSite.enodeb_id,
                                         cellSite.eci, // <- Cell ID
                                         cellSite.rat.code,
@@ -263,11 +267,17 @@ class ScannerViewModel(
                                 }.orEmpty().toMutableList()
                             )
                         }.toMutableList()
+
                         _succeedGetTaskList.postValue(scanTaskList)
                     }
+                } else if (response.code() == 401) {
+                    refreshToken(
+                        onSuccess = { getAssignedTaskList() },
+                        onFailure = { _errorGetScanTask.postValue(response.code()) }
+                    )
                 }
             } catch (throwable: Throwable) {
-                _succeedGetTaskList.postValue(null)
+                _errorGetScanTask.postValue(0)
                 throwable.printStackTrace()
             }
         }

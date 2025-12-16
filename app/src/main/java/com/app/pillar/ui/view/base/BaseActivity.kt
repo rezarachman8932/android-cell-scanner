@@ -131,11 +131,17 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
             .show()
     }
 
-    protected fun showForbiddenOrOtherProblems(view: View, responseCode: Int = 403, responseMessage: String = "Forbidden") {
-        if (responseCode == 403 || responseMessage == "Forbidden") {
-            showSnackBarError(view, getString(R.string.notification_must_belong_to_the_same_organization))
-        } else {
-            showSnackBarError(view, getString(R.string.notification_start_stop_scan_failed))
+    protected fun showForbiddenOrOtherProblems(view: View, responseCode: Int) {
+        when (responseCode) {
+            403 -> {
+                showSnackBarError(view, getString(R.string.notification_must_belong_to_the_same_organization))
+            }
+            401 -> {
+                showSnackBarError(view, getString(R.string.notification_auth_error))
+            }
+            0 -> {
+                showSnackBarError(view, getString(R.string.notification_start_stop_scan_failed))
+            }
         }
     }
 

@@ -3,25 +3,25 @@ package com.app.pillar.domain.usecase.login
 import com.app.pillar.domain.model.login.LoginRequest
 import com.app.pillar.domain.model.logout.LogoutRequest
 import com.app.pillar.domain.repository.ConfigRepository
-import com.app.pillar.domain.repository.LoginRepository
+import com.app.pillar.domain.repository.UserRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class LoginUseCase(
-    private val loginRepository: LoginRepository,
+class UserUseCase(
+    private val userRepository: UserRepository,
     private val configRepository: ConfigRepository
 ) {
 
     suspend fun login(request: LoginRequest) = withContext(Dispatchers.IO) {
-        loginRepository.login(request)
+        userRepository.login(request)
     }
 
     suspend fun logout(request: LogoutRequest) = withContext(Dispatchers.IO) {
-        loginRepository.logout(request)
+        userRepository.logout(request)
     }
 
     suspend fun refresh(request: LogoutRequest) = withContext(Dispatchers.IO) {
-        loginRepository.refresh(request)
+        userRepository.refresh(request)
     }
 
     suspend fun saveToken(token: String, refreshToken: String) = withContext(Dispatchers.IO) {

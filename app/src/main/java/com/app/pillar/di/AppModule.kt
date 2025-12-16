@@ -5,12 +5,12 @@ import com.app.pillar.data.api.APIService
 import com.app.pillar.data.config.FtpConfig
 import com.app.pillar.data.repository.CellScannerRepositoryImpl
 import com.app.pillar.data.repository.ConfigRepositoryImpl
-import com.app.pillar.data.repository.LoginRepositoryImpl
+import com.app.pillar.data.repository.UserRepositoryImpl
 import com.app.pillar.data.repository.SessionRepositoryImpl
 import com.app.pillar.data.repository.TaskRepositoryImpl
 import com.app.pillar.domain.repository.CellScannerRepository
 import com.app.pillar.domain.repository.ConfigRepository
-import com.app.pillar.domain.repository.LoginRepository
+import com.app.pillar.domain.repository.UserRepository
 import com.app.pillar.domain.repository.SessionRepository
 import com.app.pillar.domain.repository.TaskRepository
 import com.app.pillar.domain.service.TaskAPIService
@@ -18,7 +18,7 @@ import com.app.pillar.domain.service.UserAPIService
 import com.app.pillar.domain.usecase.scan.StartScanningUseCase
 import com.app.pillar.domain.usecase.scan.StopScanningUseCase
 import com.app.pillar.domain.usecase.csv.GetFileSessionUseCase
-import com.app.pillar.domain.usecase.login.LoginUseCase
+import com.app.pillar.domain.usecase.login.UserUseCase
 import com.app.pillar.domain.usecase.sim.GetSimModeUseCase
 import com.app.pillar.domain.usecase.sim.SetSimModeUseCase
 import com.app.pillar.domain.usecase.task.TaskUseCase
@@ -75,7 +75,7 @@ val appModule = module {
 
     // User Management API
     single { APIService.create<UserAPIService>(get()) }
-    single<LoginRepository> { LoginRepositoryImpl(get()) }
+    single<UserRepository> { UserRepositoryImpl(get()) }
 
     // Task API
     single { APIService.create<TaskAPIService>(get()) }
@@ -87,11 +87,11 @@ val appModule = module {
     factory { GetSimModeUseCase(get()) }
     factory { SetSimModeUseCase(get()) }
     factory { GetFileSessionUseCase(get()) }
-    factory { LoginUseCase(get(), get()) }
+    factory { UserUseCase(get(), get()) }
     factory { TaskUseCase(get(), get()) }
 
     // ViewModel
-    viewModel { ScannerViewModel(get(), get(), get()) }
+    viewModel { ScannerViewModel(get(), get(), get(), get()) }
     viewModel { SettingViewModel(get(), get()) }
     viewModel { SessionViewModel(get()) }
     viewModel { LoginViewModel(get()) }

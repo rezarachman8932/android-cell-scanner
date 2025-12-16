@@ -2,14 +2,14 @@ package com.app.pillar.data.repository
 
 import com.app.pillar.domain.model.login.LoginRequest
 import com.app.pillar.domain.model.logout.LogoutRequest
-import com.app.pillar.domain.repository.LoginRepository
+import com.app.pillar.domain.repository.UserRepository
 import com.app.pillar.domain.service.UserAPIService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class LoginRepositoryImpl(
+class UserRepositoryImpl(
     private val userAPIService: UserAPIService
-) : LoginRepository {
+) : UserRepository {
 
     override suspend fun login(request: LoginRequest) = withContext(Dispatchers.IO) {
         userAPIService.login(request)

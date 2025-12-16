@@ -52,7 +52,7 @@ data class Organization(
 
 data class CellSite(
     @Json(name = "id") val id: Int,
-    @Json(name = "tac_lac") val tac_lac: Int,
+    @Json(name = "tac_lac") val tac_lac: Int?,
     @Json(name = "enodeb_id") val enodeb_id: Int,
     @Json(name = "eci") val eci: Int,
     @Json(name = "rat") val rat: Rat,

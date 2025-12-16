@@ -7,7 +7,7 @@ import com.app.pillar.domain.model.logout.LogoutResponse
 import com.app.pillar.domain.model.logout.RefreshResponse
 import retrofit2.Response
 
-interface LoginRepository {
+interface UserRepository {
     suspend fun login(request: LoginRequest): Response<LoginResponse>
     suspend fun logout(request: LogoutRequest): Response<LogoutResponse>
     suspend fun refresh(request: LogoutRequest): Response<RefreshResponse>
