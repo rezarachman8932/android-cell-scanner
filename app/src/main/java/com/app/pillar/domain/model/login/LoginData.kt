@@ -5,9 +5,9 @@ import com.squareup.moshi.Json
 data class LoginRequest(
     @Json(name = "username") val username: String,
     @Json(name = "password") val password: String,
-    @Json(name = "mobile_scan") val mobileScan: Int,
-    @Json(name = "device_id") val deviceId: String,
-    @Json(name = "device_model") val deviceModel: String,
+    @Json(name = "mobile_scan") val mobile_scan: Int,
+    @Json(name = "device_id") val device_id: String,
+    @Json(name = "device_model") val device_model: String,
 )
 
 data class LoginResponse(

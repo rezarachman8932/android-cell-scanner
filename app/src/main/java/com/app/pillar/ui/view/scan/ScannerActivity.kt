@@ -527,7 +527,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
                     getString(R.string.text_logout),
                     getString(R.string.notification_logout),
                     getString(R.string.text_logout),
-                    R.drawable.ic_logout
+                    R.drawable.ic_logout_small
                 )
 
                 val dialog = ConfirmationDialog(this)
