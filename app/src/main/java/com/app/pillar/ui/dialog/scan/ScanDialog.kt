@@ -241,6 +241,11 @@ class ScanDialog(private val context: Context) {
                         } else {
                             if (data[0].cellId == cellId) {
                                 listener?.onRequireParameterError(ERROR_CELL_ID_ARE_SAME)
+
+                                dialog?.dismiss()
+                                dialog = null
+
+                                return@setOnClickListener
                             } else {
                                 data.add(ScanParam(
                                     selectedRatSecond,
@@ -275,6 +280,11 @@ class ScanDialog(private val context: Context) {
                         } else {
                             if (data[0].eNodeB == eNodeB && data[0].sectorId == sectorId) {
                                 listener?.onRequireParameterError(ERROR_SECTOR_ID_E_NODE_B_ARE_SAME)
+
+                                dialog?.dismiss()
+                                dialog = null
+
+                                return@setOnClickListener
                             } else {
                                 data.add(ScanParam(
                                     selectedRatSecond,

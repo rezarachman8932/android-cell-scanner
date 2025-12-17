@@ -55,6 +55,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
 
         checkPermission()
 
+        swipeToRefreshHandler()
         setupHeaderListeners()
 
         // Observe API call
@@ -112,6 +113,12 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
                 getString(R.string.warning_some_permissions_required),
                 Toast.LENGTH_SHORT
             ).show()
+        }
+    }
+
+    private fun swipeToRefreshHandler() {
+        binding.layoutSwipeRefresh.setOnRefreshListener {
+            Toast.makeText(this, "Swipe to refresh!", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -175,9 +182,9 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             viewModel.stopScanning(this@ScannerActivity)
             viewModel.resetParameters()
 
-            hideLoading()
-
             clearDisplayInformation()
+
+            hideLoading()
 
             showNotification(NOTIFICATION_WITH_ACTION, null, null)
         }
