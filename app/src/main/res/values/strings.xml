@@ -48,6 +48,8 @@
     <string name="notification_must_belong_to_the_same_organization">You must belong to the same organization as the task creator!</string>
     <string name="notification_start_stop_scan_failed">Something wrong happened. Please try again!</string>
     <string name="notification_auth_error">Authentication problem. Please try again!</string>
+    <string name="notification_cell_id_should_not_be_the_same">Your marked Cell ID is the same as the previous data!</string>
+    <string name="notification_sector_id_e_node_b_should_not_be_the_same">Your marked Sector ID and ENodeB are the same as the previous data!</string>
 
     <!-- Error -->
     <string name="error_cell_id_required">Cell ID is empty!</string>

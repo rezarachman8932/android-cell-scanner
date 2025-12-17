@@ -482,6 +482,12 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
                     ScanDialog.ERROR_SECTOR_ID_E_NODE_B_REQUIRED -> {
                         showSnackBarError(findViewById(R.id.root_layout), getString(R.string.notification_require_sector_id_e_node_b))
                     }
+                    ScanDialog.ERROR_CELL_ID_ARE_SAME -> {
+                        showSnackBarError(findViewById(R.id.root_layout), getString(R.string.notification_cell_id_should_not_be_the_same))
+                    }
+                    ScanDialog.ERROR_SECTOR_ID_E_NODE_B_ARE_SAME -> {
+                        showSnackBarError(findViewById(R.id.root_layout), getString(R.string.notification_sector_id_e_node_b_should_not_be_the_same))
+                    }
                 }
             }
         })
