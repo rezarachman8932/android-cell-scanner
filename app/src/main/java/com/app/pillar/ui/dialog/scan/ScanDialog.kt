@@ -26,6 +26,8 @@ class ScanDialog(private val context: Context) {
     companion object {
         const val ERROR_CELL_ID_REQUIRED = 0
         const val ERROR_SECTOR_ID_E_NODE_B_REQUIRED = 1
+        const val ERROR_CELL_ID_ARE_SAME = 2
+        const val ERROR_SECTOR_ID_E_NODE_B_ARE_SAME = 3
     }
 
     private var dialog: AlertDialog? = null
@@ -228,13 +230,27 @@ class ScanDialog(private val context: Context) {
 
                         return@setOnClickListener
                     } else {
-                        data.add(ScanParam(
-                            selectedRatSecond,
-                            selectedOperatorNameSecond,
-                            cellId,
-                            "",
-                            ""
-                        ))
+                        if (data[0].cellId == null) {
+                            data.add(ScanParam(
+                                selectedRatSecond,
+                                selectedOperatorNameSecond,
+                                cellId,
+                                "",
+                                ""
+                            ))
+                        } else {
+                            if (data[0].cellId == cellId) {
+                                listener?.onRequireParameterError(ERROR_CELL_ID_ARE_SAME)
+                            } else {
+                                data.add(ScanParam(
+                                    selectedRatSecond,
+                                    selectedOperatorNameSecond,
+                                    cellId,
+                                    "",
+                                    ""
+                                ))
+                            }
+                        }
                     }
                 } else {
                     val sectorId = editSectorIdSecond.text.toString()
@@ -248,16 +264,31 @@ class ScanDialog(private val context: Context) {
 
                         return@setOnClickListener
                     } else {
-                        data.add(ScanParam(
-                            selectedRatSecond,
-                            selectedOperatorNameSecond,
-                            "",
-                            eNodeB,
-                            sectorId
-                        ))
+                        if (data[0].eNodeB == null && data[0].sectorId == null) {
+                            data.add(ScanParam(
+                                selectedRatSecond,
+                                selectedOperatorNameSecond,
+                                "",
+                                eNodeB,
+                                sectorId
+                            ))
+                        } else {
+                            if (data[0].eNodeB == eNodeB && data[0].sectorId == sectorId) {
+                                listener?.onRequireParameterError(ERROR_SECTOR_ID_E_NODE_B_ARE_SAME)
+                            } else {
+                                data.add(ScanParam(
+                                    selectedRatSecond,
+                                    selectedOperatorNameSecond,
+                                    "",
+                                    eNodeB,
+                                    sectorId
+                                ))
+                            }
+                        }
                     }
                 }
             }
+
             listener?.onConfirmClicked(data)
 
             dialog?.dismiss()

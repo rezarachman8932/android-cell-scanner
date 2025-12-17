@@ -55,6 +55,41 @@ object PayloadHelper {
                     return request
                 }
 
+                // Start scanning with combination of two marked cell (CellId & eNodeB + SectorId)
+                if (SimInfoHelper.isTheRequestContainsEciAndENodeBSectorId(targets)) {
+                    val targets = targets.map {
+                        val mnc = SimInfoHelper.getMNCsFromOperator(it.operator!!).first()
+                        val strMnc = CsvHelper.addZeroPrefixMNC(mnc)
+
+                        var baseTarget = Target(rat_code = it.rat!!, operator_mnc = strMnc)
+                        it.cellId
+                            ?.takeIf { it -> it.isNotBlank() }
+                            ?.toIntOrNull()
+                            ?.let { eci ->
+                                baseTarget = baseTarget.copy(eci = eci)
+                            }
+                        it.eNodeB
+                            ?.takeIf { it -> it.isNotBlank() }
+                            ?.let { eNodeB ->
+                                baseTarget = baseTarget.copy(enodeb_id = eNodeB)
+                            }
+                        it.sectorId
+                            ?.takeIf { it -> it.isNotBlank() }
+                            ?.let { sectorId ->
+                                baseTarget = baseTarget.copy(ecell_id = sectorId)
+                            }
+                        baseTarget
+                    }
+
+                    request = StartStopRequest(
+                        action = action,
+                        session_type = SESSION_TYPE_ADHOC_SEEK_ECI,
+                        targets = targets.toMutableList()
+                    )
+
+                    return request
+                }
+
                 // Start scanning with two marked cells (CellId)
                 if (SimInfoHelper.areTwoCellIdsExist(targets)) {
                     val targets = targets.map {
@@ -83,34 +118,6 @@ object PayloadHelper {
                     request = StartStopRequest(
                         action = action,
                         session_type = SESSION_TYPE_ADHOC_SEEK_E_NODE_B_SECTOR,
-                        targets = targets.toMutableList()
-                    )
-
-                    return request
-                }
-
-                // Start scanning with combination of two marked cell (CellId & eNodeB + SectorId)
-                if (SimInfoHelper.isTheRequestContainsEciAndENodeBSectorId(targets)) {
-                    val targets = targets.map {
-                        val mnc = SimInfoHelper.getMNCsFromOperator(it.operator!!).first()
-                        val strMnc = CsvHelper.addZeroPrefixMNC(mnc)
-
-                        var baseTarget = Target(rat_code = it.rat!!, operator_mnc = strMnc)
-                        it.cellId?.let { eci ->
-                            baseTarget = baseTarget.copy(eci = eci.toInt())
-                        }
-                        it.eNodeB?.let { eNodeB ->
-                            baseTarget = baseTarget.copy(enodeb_id = eNodeB)
-                        }
-                        it.sectorId?.let { secTorId ->
-                            baseTarget = baseTarget.copy(ecell_id = secTorId)
-                        }
-                        baseTarget
-                    }
-
-                    request = StartStopRequest(
-                        action = action,
-                        session_type = SESSION_TYPE_ADHOC_SEEK_ECI,
                         targets = targets.toMutableList()
                     )
 

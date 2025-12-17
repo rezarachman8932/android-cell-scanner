@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
 import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
 import com.app.pillar.data.scan_search.ScanCellInfoParam
@@ -121,6 +122,12 @@ object SimInfoHelper {
         if (dataList.isEmpty()) return false
 
         for (data in dataList) {
+            if (data.rat != null && data.rat != getRATValueFromDevice(context)) {
+                return false
+            }
+        }
+
+        for (data in dataList) {
             val operator = data.operator ?: continue
             val operatorMNCs = getMNCsFromOperator(operator)
             if (operatorMNCs.isEmpty()) continue
@@ -130,6 +137,40 @@ object SimInfoHelper {
         }
 
         return false
+    }
+
+    @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
+    fun getRATValueFromDevice(context: Context): String {
+        val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+        return when (tm.dataNetworkType) {
+            // GSM family (2G)
+            TelephonyManager.NETWORK_TYPE_GPRS,
+            TelephonyManager.NETWORK_TYPE_EDGE,
+            TelephonyManager.NETWORK_TYPE_IDEN -> "GSM"
+
+            // UMTS family (3G)
+            TelephonyManager.NETWORK_TYPE_UMTS,
+            TelephonyManager.NETWORK_TYPE_HSDPA,
+            TelephonyManager.NETWORK_TYPE_HSUPA,
+            TelephonyManager.NETWORK_TYPE_HSPA,
+            TelephonyManager.NETWORK_TYPE_HSPAP -> "UMTS"
+
+            // CDMA family (rare nowadays)
+            TelephonyManager.NETWORK_TYPE_CDMA,
+            TelephonyManager.NETWORK_TYPE_1xRTT,
+            TelephonyManager.NETWORK_TYPE_EVDO_0,
+            TelephonyManager.NETWORK_TYPE_EVDO_A,
+            TelephonyManager.NETWORK_TYPE_EVDO_B,
+            TelephonyManager.NETWORK_TYPE_EHRPD -> "CDMA"
+
+            // LTE
+            TelephonyManager.NETWORK_TYPE_LTE -> "LTE"
+
+            // 5G
+            TelephonyManager.NETWORK_TYPE_NR -> "NR"
+
+            else -> "UNKNOWN"
+        }
     }
 
     fun isOneCellIdExists(dataList: MutableList<ScanParam>): Boolean {
@@ -159,18 +200,19 @@ object SimInfoHelper {
         // Must have exactly one of each
         if (eciTarget == null || eNodeBSectorTarget == null) return false
 
-        // Rule 3: same RAT
-        if (eciTarget.rat == null || eciTarget.rat != eNodeBSectorTarget.rat) {
-            return false
-        }
+        // TODO Enable this if we want to restrict RAT value from two marked cells
+//        if (eciTarget.rat == null || eciTarget.rat != eNodeBSectorTarget.rat) {
+//            return false
+//        }
 
-        // Rule 4: operators must exist and be different
+        // Rule 3: operators must exist
         val eciMNCs = getMNCsFromOperator(eciTarget.operator!!)
-        val eNodeBMNCs = getMNCsFromOperator(eNodeBSectorTarget.operator!!)
+        val eNodeBSectorIdMNCs = getMNCsFromOperator(eNodeBSectorTarget.operator!!)
 
-        // Operators must be different → no shared MNC
-        if (eciMNCs.isEmpty() || eNodeBMNCs.isEmpty()) return false
-        if (eciMNCs.intersect(eNodeBMNCs).isNotEmpty()) return false
+        if (eciMNCs.isEmpty() || eNodeBSectorIdMNCs.isEmpty()) return false
+
+        //TODO Enable this if we want to restrict different operators from two marked cells
+//        if (eciMNCs.intersect(eNodeBSectorIdMNCs).isNotEmpty()) return false
 
         return true
     }
@@ -181,14 +223,7 @@ object SimInfoHelper {
         val first = targets[0]
         val second = targets[1]
 
-        val firstMNC = getMNCsFromOperator(first.operator!!).first()
-        val secondMNC = getMNCsFromOperator(second.operator!!).first()
-
-        return firstMNC == secondMNC
-                && first.rat != null
-                && first.rat == second.rat
-                && first.cellId != null
-                && second.cellId != null
+        return first.cellId != null && second.cellId != null && first.cellId != second.cellId
     }
 
     fun areTwoSectorIdAndENodeBExist(targets: MutableList<ScanParam>): Boolean {
@@ -197,14 +232,10 @@ object SimInfoHelper {
         val first = targets[0]
         val second = targets[1]
 
-        val firstMNC = getMNCsFromOperator(first.operator!!).first()
-        val secondMNC = getMNCsFromOperator(second.operator!!).first()
-
-        return firstMNC == secondMNC
-                && first.rat != null
-                && first.rat == second.rat
-                && (first.eNodeB != null && first.sectorId != null)
+        return (first.eNodeB != null && first.sectorId != null)
                 && (second.eNodeB != null && second.sectorId != null)
+                && first.eNodeB != second.eNodeB
+                && second.sectorId != second.eNodeB
     }
 
     fun generateTaskDetail(selectedTaskCellSites: MutableList<ScanCellInfoParam>): String {

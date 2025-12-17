@@ -443,7 +443,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
                         viewModel.startStop(it)
                     }
                 } else {
-                    showErrorOverlay()
+                    showOperatorNotMatchedError()
                 }
             }
 
@@ -468,7 +468,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
                         viewModel.startStop(it)
                     }
                 } else {
-                    showErrorOverlay()
+                    showOperatorNotMatchedError()
                 }
             }
 
@@ -487,7 +487,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         })
     }
 
-    private fun showErrorOverlay() {
+    private fun showOperatorNotMatchedError() {
         val errorDialog = ErrorDialog(this@ScannerActivity)
         errorDialog.showDialog(object : ErrorDialog.OnErrorActionListener {
             override fun onButtonClicked() {}
