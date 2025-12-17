@@ -16,7 +16,11 @@ class ConfirmationDialog(private val context: Context) {
         fun onCancelClicked()
     }
 
+    private var dialog: AlertDialog? = null
+
     fun showDialog(dataConfirmation: ConfirmationDialogParam, listener: OnConfirmationActionListener?) {
+        if (dialog?.isShowing == true) return
+
         val builder = AlertDialog.Builder(context)
         val inflater = LayoutInflater.from(context)
         val dialogView = inflater.inflate(R.layout.dialog_confirmation, null)
@@ -30,7 +34,7 @@ class ConfirmationDialog(private val context: Context) {
         val buttonNegative = dialogView.findViewById<FrameLayout>(R.id.view_button_negative)
         val buttonPositive = dialogView.findViewById<FrameLayout>(R.id.view_button_positive)
 
-        val dialog = builder
+        dialog = builder
             .setCancelable(false)
             .create()
 
@@ -41,15 +45,19 @@ class ConfirmationDialog(private val context: Context) {
 
         buttonNegative.setOnClickListener {
             listener?.onCancelClicked()
-            dialog.dismiss()
+
+            dialog?.dismiss()
+            dialog = null
         }
 
         buttonPositive.setOnClickListener {
             listener?.onConfirmClicked()
-            dialog.dismiss()
+
+            dialog?.dismiss()
+            dialog = null
         }
 
-        dialog.show()
+        dialog?.show()
     }
 
 }

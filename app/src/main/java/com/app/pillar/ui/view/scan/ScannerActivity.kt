@@ -40,9 +40,6 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     private val viewModel: ScannerViewModel by viewModel()
     private val settingViewModel: SettingViewModel by viewModel()
     private val loginViewModel: LoginViewModel by viewModel()
-    private var isOverlayShowing = false
-    private var isConfirmationOverlayShowing = false
-    private var isErrorOverlayShowing = false
     private var dataMarkedCells = mutableListOf<ScanParam>()
     private var assignedTaskList = mutableListOf<ScanGetTaskParam>()
     private var scanTaskParam: StartStopScanningParam? = null
@@ -407,12 +404,6 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     }
 
     private fun showStopScanningConfirmation() {
-        if (isConfirmationOverlayShowing) {
-            return
-        }
-
-        isConfirmationOverlayShowing = true
-
         val data = ConfirmationDialogParam(
             getString(R.string.notification_stop_scanning),
             getString(R.string.notification_confirm_to_stop),
@@ -423,30 +414,36 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         val dialog = ConfirmationDialog(this)
         dialog.showDialog(data, object : ConfirmationDialog.OnConfirmationActionListener {
             override fun onConfirmClicked() {
-                isConfirmationOverlayShowing = false
                 showLoading()
                 viewModel.startStop(StartStopRequest(action = PayloadHelper.ACTION_STOP))
             }
 
-            override fun onCancelClicked() {
-                isConfirmationOverlayShowing = false
-            }
+            override fun onCancelClicked() {}
         })
     }
 
+    @SuppressLint("MissingPermission")
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun showSelectTask() {
         val dialog = ScanSelectTaskDialog(this)
         dialog.showDialog(assignedTaskList, object : ScanSelectTaskDialog.OnSelectTaskActionListener {
             override fun onConfirmClicked(data: ScanGetTaskParam) {
-                val mappedStartStopScanningParam = StartStopScanningParam(
-                    taskUid = data.uid,
-                    targets = PayloadHelper.generateScanParamFromAssignedTask(data)
-                )
-                val request = PayloadHelper.generateStartStopRequest(PayloadHelper.ACTION_START, mappedStartStopScanningParam)
-                request?.let { it ->
-                    showLoading()
-                    viewModel.setStartStopScanningParam(mappedStartStopScanningParam)
-                    viewModel.startStop(it)
+                val targets = PayloadHelper.generateScanParamFromAssignedTask(data)
+
+                if (SimInfoHelper.isReadyToScan(this@ScannerActivity, targets)) {
+                    val mappedStartStopScanningParam = StartStopScanningParam(
+                        taskUid = data.uid,
+                        targets = targets
+                    )
+
+                    val request = PayloadHelper.generateStartStopRequest(PayloadHelper.ACTION_START, mappedStartStopScanningParam)
+                    request?.let { it ->
+                        showLoading()
+                        viewModel.setStartStopScanningParam(mappedStartStopScanningParam)
+                        viewModel.startStop(it)
+                    }
+                } else {
+                    showErrorOverlay()
                 }
             }
 
@@ -457,17 +454,9 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     @SuppressLint("MissingPermission")
     @RequiresApi(Build.VERSION_CODES.O)
     private fun showScanDetailConfirmation() {
-        if (isOverlayShowing) {
-            return
-        }
-
-        isOverlayShowing = true
-
         val dialog = ScanDialog(this)
         dialog.showDialog(object : ScanDialog.OnDialogActionListener {
             override fun onConfirmClicked(dataList: MutableList<ScanParam>) {
-                isOverlayShowing = false
-
                 if (SimInfoHelper.isReadyToScan(this@ScannerActivity, dataList)) {
                     val request = PayloadHelper.generateStartStopRequest(
                         PayloadHelper.ACTION_START,
@@ -479,28 +468,13 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
                         viewModel.startStop(it)
                     }
                 } else {
-                    if (isErrorOverlayShowing) {
-                        return
-                    }
-
-                    isErrorOverlayShowing = true
-
-                    val errorDialog = ErrorDialog(this@ScannerActivity)
-                    errorDialog.showDialog(object : ErrorDialog.OnErrorActionListener {
-                        override fun onButtonClicked() {
-                            isErrorOverlayShowing = false
-                        }
-                    })
+                    showErrorOverlay()
                 }
             }
 
-            override fun onCloseClicked() {
-                isOverlayShowing = false
-            }
+            override fun onCloseClicked() {}
 
             override fun onRequireParameterError(errorCode: Int) {
-                isOverlayShowing = false
-
                 when (errorCode) {
                     ScanDialog.ERROR_CELL_ID_REQUIRED -> {
                         showSnackBarError(findViewById(R.id.root_layout), getString(R.string.notification_require_cell_id))
@@ -510,6 +484,13 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
                     }
                 }
             }
+        })
+    }
+
+    private fun showErrorOverlay() {
+        val errorDialog = ErrorDialog(this@ScannerActivity)
+        errorDialog.showDialog(object : ErrorDialog.OnErrorActionListener {
+            override fun onButtonClicked() {}
         })
     }
 

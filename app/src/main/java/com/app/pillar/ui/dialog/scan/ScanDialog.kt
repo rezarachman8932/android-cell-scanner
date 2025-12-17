@@ -28,7 +28,11 @@ class ScanDialog(private val context: Context) {
         const val ERROR_SECTOR_ID_E_NODE_B_REQUIRED = 1
     }
 
+    private var dialog: AlertDialog? = null
+
     fun showDialog(listener: OnDialogActionListener?) {
+        if (dialog?.isShowing == true) return
+
         val builder = AlertDialog.Builder(context)
         val inflater = LayoutInflater.from(context)
         val dialogView = inflater.inflate(R.layout.dialog_scan_detail, null)
@@ -68,7 +72,7 @@ class ScanDialog(private val context: Context) {
         val viewAddCell = dialogView.findViewById<FrameLayout>(R.id.view_add_cell)
         val viewRemoveCell = dialogView.findViewById<FrameLayout>(R.id.view_remove_cell)
 
-        val dialog = builder
+        dialog = builder
             .setCancelable(false)
             .create()
 
@@ -163,7 +167,9 @@ class ScanDialog(private val context: Context) {
 
         iconClose.setOnClickListener {
             listener?.onCloseClicked()
-            dialog.dismiss()
+
+            dialog?.dismiss()
+            dialog = null
         }
 
         viewConfirm.setOnClickListener {
@@ -174,7 +180,10 @@ class ScanDialog(private val context: Context) {
 
                 if (cellId.isEmpty()) {
                     listener?.onRequireParameterError(ERROR_CELL_ID_REQUIRED)
-                    dialog.dismiss()
+
+                    dialog?.dismiss()
+                    dialog = null
+
                     return@setOnClickListener
                 } else {
                     data.add(ScanParam(
@@ -191,7 +200,10 @@ class ScanDialog(private val context: Context) {
 
                 if (sectorId.isEmpty() || eNodeB.isEmpty()) {
                     listener?.onRequireParameterError(ERROR_SECTOR_ID_E_NODE_B_REQUIRED)
-                    dialog.dismiss()
+
+                    dialog?.dismiss()
+                    dialog = null
+
                     return@setOnClickListener
                 } else {
                     data.add(ScanParam(
@@ -210,7 +222,10 @@ class ScanDialog(private val context: Context) {
 
                     if (cellId.isEmpty()) {
                         listener?.onRequireParameterError(ERROR_CELL_ID_REQUIRED)
-                        dialog.dismiss()
+
+                        dialog?.dismiss()
+                        dialog = null
+
                         return@setOnClickListener
                     } else {
                         data.add(ScanParam(
@@ -227,7 +242,10 @@ class ScanDialog(private val context: Context) {
 
                     if (sectorId.isEmpty() || eNodeB.isEmpty()) {
                         listener?.onRequireParameterError(ERROR_SECTOR_ID_E_NODE_B_REQUIRED)
-                        dialog.dismiss()
+
+                        dialog?.dismiss()
+                        dialog = null
+
                         return@setOnClickListener
                     } else {
                         data.add(ScanParam(
@@ -240,9 +258,10 @@ class ScanDialog(private val context: Context) {
                     }
                 }
             }
-
             listener?.onConfirmClicked(data)
-            dialog.dismiss()
+
+            dialog?.dismiss()
+            dialog = null
         }
 
         viewAddCell.setOnClickListener {
@@ -257,7 +276,7 @@ class ScanDialog(private val context: Context) {
             viewRemoveCell.visibility = View.GONE
         }
 
-        dialog.show()
+        dialog?.show()
     }
 
 }

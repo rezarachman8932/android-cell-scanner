@@ -20,7 +20,11 @@ class ScanSelectTaskDialog(private val context: Context) {
         fun onCloseClicked()
     }
 
+    private var dialog: AlertDialog? = null
+
     fun showDialog(assignedTaskList: MutableList<ScanGetTaskParam>, listener: OnSelectTaskActionListener?) {
+        if (dialog?.isShowing == true) return
+
         val builder = AlertDialog.Builder(context)
         val inflater = LayoutInflater.from(context)
         val dialogView = inflater.inflate(R.layout.dialog_select_task, null)
@@ -32,7 +36,7 @@ class ScanSelectTaskDialog(private val context: Context) {
         val spinnerAssignedTask = dialogView.findViewById<Spinner>(R.id.spinner_assigned_task)
         val textSelectedMarkedCells = dialogView.findViewById<TextView>(R.id.text_selected_marked_cells)
 
-        val dialog = builder
+        dialog = builder
             .setCancelable(false)
             .create()
 
@@ -74,15 +78,19 @@ class ScanSelectTaskDialog(private val context: Context) {
 
         iconClose.setOnClickListener {
             listener?.onCloseClicked()
-            dialog.dismiss()
+
+            dialog?.dismiss()
+            dialog = null
         }
 
         viewButtonConfirm.setOnClickListener {
             listener?.onConfirmClicked(assignedTaskList[selectedTaskIndex])
-            dialog.dismiss()
+
+            dialog?.dismiss()
+            dialog = null
         }
 
-        dialog.show()
+        dialog?.show()
     }
 
 }

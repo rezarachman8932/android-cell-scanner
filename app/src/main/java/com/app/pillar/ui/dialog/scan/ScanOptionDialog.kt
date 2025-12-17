@@ -15,7 +15,11 @@ class ScanOptionDialog(private val context: Context) {
         fun onScanWithoutMarkingClicked()
     }
 
+    private var dialog: AlertDialog? = null
+
     fun showDialog(listener: OnOptionActionListener?) {
+        if (dialog?.isShowing == true) return
+
         val builder = AlertDialog.Builder(context)
         val inflater = LayoutInflater.from(context)
         val dialogView = inflater.inflate(R.layout.dialog_scan_option, null)
@@ -27,30 +31,37 @@ class ScanOptionDialog(private val context: Context) {
         val viewScanWithoutMarking = dialogView.findViewById<FrameLayout>(R.id.view_scan_without_marking)
         val iconClose = dialogView.findViewById<ImageView>(R.id.icon_close)
 
-        val dialog = builder
+        dialog = builder
             .setCancelable(false)
             .create()
 
         viewSelectTask.setOnClickListener {
             listener?.onSelectTaskClicked()
-            dialog.dismiss()
+
+            dialog?.dismiss()
+            dialog = null
         }
 
         viewMarkManually.setOnClickListener {
             listener?.onMarkManuallyClicked()
-            dialog.dismiss()
+
+            dialog?.dismiss()
+            dialog = null
         }
 
         viewScanWithoutMarking.setOnClickListener {
             listener?.onScanWithoutMarkingClicked()
-            dialog.dismiss()
+
+            dialog?.dismiss()
+            dialog = null
         }
 
         iconClose.setOnClickListener {
-            dialog.dismiss()
+            dialog?.dismiss()
+            dialog = null
         }
 
-        dialog.show()
+        dialog?.show()
     }
 
 }

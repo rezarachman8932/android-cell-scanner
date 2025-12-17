@@ -12,7 +12,11 @@ class ErrorDialog(private val context: Context) {
         fun onButtonClicked()
     }
 
+    private var dialog: AlertDialog? = null
+
     fun showDialog(listener: OnErrorActionListener?) {
+        if (dialog?.isShowing == true) return
+
         val builder = AlertDialog.Builder(context)
         val inflater = LayoutInflater.from(context)
         val dialogView = inflater.inflate(R.layout.dialog_error_operator, null)
@@ -20,16 +24,18 @@ class ErrorDialog(private val context: Context) {
         builder.setView(dialogView)
 
         val button = dialogView.findViewById<FrameLayout>(R.id.view_change_detail_scan)
-        val dialog = builder
+
+        dialog = builder
             .setCancelable(false)
             .create()
 
         button.setOnClickListener {
             listener?.onButtonClicked()
-            dialog.dismiss()
+            dialog?.dismiss()
+            dialog = null
         }
 
-        dialog.show()
+        dialog?.show()
     }
 
 }
