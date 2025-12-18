@@ -9,6 +9,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.app.pillar.R
 import com.app.pillar.data.scan_search.ScanGetTaskParam
+import com.app.pillar.ext.createDivider
 import com.app.pillar.ext.dpToPx
 
 class ScanNewTaskDialog(private val context: Context) {
@@ -35,7 +36,7 @@ class ScanNewTaskDialog(private val context: Context) {
             .setCancelable(false)
             .create()
 
-        data.forEach { task ->
+        data.forEachIndexed { index, task ->
             val textScanTaskName = TextView(context).apply {
                 text = task.name
                 textSize = 16f
@@ -59,12 +60,16 @@ class ScanNewTaskDialog(private val context: Context) {
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    topMargin = 8.dpToPx(context)
+                    topMargin = 4.dpToPx(context)
                 }
             }
 
             layoutScanTasks.addView(textScanTaskName)
             layoutScanTasks.addView(textScanTaskCells)
+
+            if (index != data.lastIndex) {
+                layoutScanTasks.addView(createDivider(context))
+            }
         }
 
         viewButtonAcknowledge.setOnClickListener {
