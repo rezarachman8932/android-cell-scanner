@@ -1,5 +1,7 @@
 package com.app.pillar.domain.repository
 
+import com.app.pillar.data.scan_search.ScanGetTaskParam
+
 /**
  * Repository interface for simple config values used by the scanner app.
  *
@@ -34,4 +36,10 @@ interface ConfigRepository {
     fun getSessionId(): String?
 
     fun clearSessionId()
+
+    fun saveCurrentScanTaskList(currentScanTaskList: MutableList<ScanGetTaskParam>)
+
+    fun getCurrentScanTaskList(): MutableList<ScanGetTaskParam>
+
+    fun clearCurrentScanTaskList()
 }

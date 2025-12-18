@@ -6,12 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.app.pillar.domain.model.login.LoginRequest
 import com.app.pillar.domain.model.logout.LogoutRequest
 import com.app.pillar.domain.usecase.login.UserUseCase
+import com.app.pillar.domain.usecase.task.TaskUseCase
 import com.app.pillar.ui.view.base.BaseViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class LoginViewModel(
-    private val userUseCase: UserUseCase
+    private val userUseCase: UserUseCase,
+    private val taskUseCase: TaskUseCase
 ) : BaseViewModel(userUseCase) {
 
     private val _succeedLogin = MutableLiveData<Boolean>()
@@ -56,6 +58,7 @@ class LoginViewModel(
                 if (response != null) {
                     if (response.isSuccessful) {
                         response.body()?.let {
+                            taskUseCase.clearScanTask()
                             userUseCase.clearToken()
                             _succeedLogout.postValue(true)
                         }

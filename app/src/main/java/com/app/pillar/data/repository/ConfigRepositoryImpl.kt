@@ -3,7 +3,10 @@ package com.app.pillar.data.repository
 import android.content.Context
 import android.content.SharedPreferences
 import com.app.pillar.data.config.PreferenceConfig
+import com.app.pillar.data.scan_search.ScanGetTaskParam
 import com.app.pillar.domain.repository.ConfigRepository
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 
 /**
  * SharedPreferences-backed implementation of ConfigRepository.
@@ -36,6 +39,11 @@ class ConfigRepositoryImpl(
         prefs.edit().putString(PreferenceConfig.SESSION_ID, sessionId).apply()
     }
 
+    override fun saveCurrentScanTaskList(currentScanTaskList: MutableList<ScanGetTaskParam>) {
+        val jsonStr = Gson().toJson(currentScanTaskList)
+        prefs.edit().putString(PreferenceConfig.CURRENT_SCAN_TASK_LIST, jsonStr).apply()
+    }
+
     override fun getToken(): String? {
         return prefs.getString(PreferenceConfig.ACCESS_TOKEN, null)
     }
@@ -48,6 +56,12 @@ class ConfigRepositoryImpl(
         return prefs.getString(PreferenceConfig.SESSION_ID, null)
     }
 
+    override fun getCurrentScanTaskList(): MutableList<ScanGetTaskParam> {
+        val json = prefs.getString(PreferenceConfig.CURRENT_SCAN_TASK_LIST, null) ?: return mutableListOf()
+        val type = object : TypeToken<MutableList<ScanGetTaskParam>>() {}.type
+        return Gson().fromJson(json, type)
+    }
+
     override fun clearToken() {
         prefs.edit().remove(PreferenceConfig.ACCESS_TOKEN).apply()
     }
@@ -58,6 +72,10 @@ class ConfigRepositoryImpl(
 
     override fun clearSessionId() {
         prefs.edit().remove(PreferenceConfig.SESSION_ID).apply()
+    }
+
+    override fun clearCurrentScanTaskList() {
+        prefs.edit().remove(PreferenceConfig.CURRENT_SCAN_TASK_LIST).apply()
     }
 
 }

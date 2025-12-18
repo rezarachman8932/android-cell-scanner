@@ -94,6 +94,6 @@ val appModule = module {
     viewModel { ScannerViewModel(get(), get(), get(), get()) }
     viewModel { SettingViewModel(get(), get()) }
     viewModel { SessionViewModel(get()) }
-    viewModel { LoginViewModel(get()) }
+    viewModel { LoginViewModel(get(), get()) }
     viewModel { SplashViewModel(get()) }
 }

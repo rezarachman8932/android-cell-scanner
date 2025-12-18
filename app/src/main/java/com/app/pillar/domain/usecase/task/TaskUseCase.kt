@@ -1,5 +1,6 @@
 package com.app.pillar.domain.usecase.task
 
+import com.app.pillar.data.scan_search.ScanGetTaskParam
 import com.app.pillar.domain.model.task.StartStopRequest
 import com.app.pillar.domain.repository.ConfigRepository
 import com.app.pillar.domain.repository.TaskRepository
@@ -29,6 +30,18 @@ class TaskUseCase(
 
     suspend fun clearSessionId() = withContext(Dispatchers.IO) {
         configRepository.clearSessionId()
+    }
+
+    suspend fun saveScanTask(scanTaskList: MutableList<ScanGetTaskParam>) = withContext(Dispatchers.IO) {
+        configRepository.saveCurrentScanTaskList(scanTaskList)
+    }
+
+    suspend fun getStoredScanTask() = withContext(Dispatchers.IO) {
+        configRepository.getCurrentScanTaskList()
+    }
+
+    suspend fun clearScanTask() = withContext(Dispatchers.IO) {
+        configRepository.clearCurrentScanTaskList()
     }
 
 }

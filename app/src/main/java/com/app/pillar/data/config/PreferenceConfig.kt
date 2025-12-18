@@ -6,4 +6,5 @@ object PreferenceConfig {
     const val ACCESS_TOKEN = "access_token"
     const val REFRESH_TOKEN = "refresh_token"
     const val SESSION_ID = "session_id"
+    const val CURRENT_SCAN_TASK_LIST = "current_scan_task_list"
 }

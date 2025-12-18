@@ -15,23 +15,18 @@
         android:textStyle="bold"
         android:textSize="@dimen/sp_18"/>
 
-    <TextView
-        android:id="@+id/text_scan_task_name"
-        android:layout_width="wrap_content"
+    <ScrollView
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="@dimen/dp_8"
-        android:textColor="@color/white"
-        android:textSize="@dimen/sp_16"
-        android:textStyle="bold" />
+        android:layout_marginTop="@dimen/dp_8">
 
-    <TextView
-        android:id="@+id/text_scan_task_cell_sites"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/dp_8"
-        android:textColor="@color/white"
-        android:textSize="@dimen/sp_14" />
+        <LinearLayout
+            android:id="@+id/layout_scan_tasks"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"/>
+
+    </ScrollView>
 
     <FrameLayout
         android:id="@+id/view_button_acknowledge"

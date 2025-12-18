@@ -25,6 +25,7 @@ import com.app.pillar.helper.SimInfoHelper
 import com.app.pillar.ui.dialog.confirmation.ConfirmationDialog
 import com.app.pillar.ui.dialog.error.ErrorDialog
 import com.app.pillar.ui.dialog.scan.ScanDialog
+import com.app.pillar.ui.dialog.scan.ScanNewTaskDialog
 import com.app.pillar.ui.dialog.scan.ScanOptionDialog
 import com.app.pillar.ui.dialog.scan.ScanSelectTaskDialog
 import com.app.pillar.ui.view.base.BaseActivity
@@ -59,6 +60,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         setupHeaderListeners()
 
         // Observe API call
+        observeSaveUpdatedScanTask()
         observeLogout()
         observeStartScanning()
         observeStopScanning()
@@ -68,8 +70,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         observeScanTaskParam()
 
         // Get scan task
-        viewModel.getAssignedTaskList()
-        showLoading()
+        loadScanTasks()
     }
 
     override fun onStart() {
@@ -118,13 +119,28 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
 
     private fun swipeToRefreshHandler() {
         binding.layoutSwipeRefresh.setOnRefreshListener {
-            Toast.makeText(this, "Swipe to refresh!", Toast.LENGTH_SHORT).show()
+            binding.layoutSwipeRefresh.isRefreshing = false
+            loadScanTasks()
         }
+    }
+
+    private fun loadScanTasks() {
+        showLoading()
+        viewModel.getAssignedTaskList()
     }
 
     private fun observeScanDetailSearch() {
         viewModel.getScanDetailParam.observe(this) { dataList ->
             dataMarkedCells = dataList
+        }
+    }
+
+    private fun observeSaveUpdatedScanTask() {
+        viewModel.succeedSaveScanTask.observe(this) { newData ->
+            val dialog = ScanNewTaskDialog(this)
+            dialog.showDialog(newData, object : ScanNewTaskDialog.OnNewTaskActionListener {
+                override fun onAcknowledgeClicked() {}
+            })
         }
     }
 

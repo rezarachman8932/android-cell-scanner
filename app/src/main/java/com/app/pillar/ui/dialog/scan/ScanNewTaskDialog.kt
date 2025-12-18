@@ -2,12 +2,14 @@ package com.app.pillar.ui.dialog.scan
 
 import android.app.AlertDialog
 import android.content.Context
+import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.app.pillar.R
 import com.app.pillar.data.scan_search.ScanGetTaskParam
-import com.app.pillar.helper.SimInfoHelper
+import com.app.pillar.ext.dpToPx
 
 class ScanNewTaskDialog(private val context: Context) {
 
@@ -17,7 +19,7 @@ class ScanNewTaskDialog(private val context: Context) {
 
     private var dialog: AlertDialog? = null
 
-    fun showDialog(data: ScanGetTaskParam, listener: OnNewTaskActionListener?) {
+    fun showDialog(data: MutableList<ScanGetTaskParam>, listener: OnNewTaskActionListener?) {
         if (dialog?.isShowing == true) return
 
         val builder = AlertDialog.Builder(context)
@@ -26,16 +28,44 @@ class ScanNewTaskDialog(private val context: Context) {
 
         builder.setView(dialogView)
 
-        val textScanTaskName = dialogView.findViewById<TextView>(R.id.text_scan_task_name)
-        val textScanTaskCellSites = dialogView.findViewById<TextView>(R.id.text_scan_task_cell_sites)
+        val layoutScanTasks = dialogView.findViewById<LinearLayout>(R.id.layout_scan_tasks)
         val viewButtonAcknowledge = dialogView.findViewById<FrameLayout>(R.id.view_button_acknowledge)
 
         dialog = builder
             .setCancelable(false)
             .create()
 
-        textScanTaskName.text = data.name
-        textScanTaskCellSites.text = SimInfoHelper.generateTaskDetail(data.cellSites)
+        data.forEach { task ->
+            val textScanTaskName = TextView(context).apply {
+                text = task.name
+                textSize = 16f
+                setTextColor(context.getColor(R.color.white))
+                setTypeface(null, Typeface.BOLD)
+            }
+
+            val builder = StringBuilder()
+            for (info in task.cellSites) {
+                builder.append("${info.rat} - ${info.operatorName}\n")
+                builder.append("Marked Cell: ${info.eci}\n")
+                builder.append("\n")
+            }
+
+            val textScanTaskCells = TextView(context).apply {
+                text = builder.toString().trim()
+                textSize = 14f
+                setTextColor(context.getColor(R.color.white))
+
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = 8.dpToPx(context)
+                }
+            }
+
+            layoutScanTasks.addView(textScanTaskName)
+            layoutScanTasks.addView(textScanTaskCells)
+        }
 
         viewButtonAcknowledge.setOnClickListener {
             listener?.onAcknowledgeClicked()

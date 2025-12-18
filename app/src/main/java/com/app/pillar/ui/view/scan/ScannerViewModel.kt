@@ -52,6 +52,9 @@ class ScannerViewModel(
      * NO NEED TO CLEAN THESE VARIABLES BELOW RIGHT AFTER STOP SCANNING
      */
 
+    private val _succeedSaveScanTask = MutableLiveData<MutableList<ScanGetTaskParam>>()
+    val succeedSaveScanTask: LiveData<MutableList<ScanGetTaskParam>> = _succeedSaveScanTask
+
     private val _isScanning = MutableLiveData(false)
     val isScanning: LiveData<Boolean> get() = _isScanning
 
@@ -269,6 +272,15 @@ class ScannerViewModel(
                         }.toMutableList()
 
                         _succeedGetTaskList.postValue(scanTaskList)
+
+                        if (scanTaskList.size > taskUseCase.getStoredScanTask().size) {
+                            val oldIds = taskUseCase.getStoredScanTask().map { it.id }.toSet()
+                            val diffItems = scanTaskList.filter { it.id !in oldIds }.toMutableList()
+
+                            taskUseCase.saveScanTask(scanTaskList)
+
+                            _succeedSaveScanTask.postValue(diffItems)
+                        }
                     }
                 } else if (response.code() == 401) {
                     refreshToken(

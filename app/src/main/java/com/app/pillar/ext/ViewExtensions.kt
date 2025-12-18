@@ -1,5 +1,6 @@
 package com.app.pillar.ext
 
+import android.content.Context
 import android.view.View
 import android.widget.FrameLayout
 
@@ -25,3 +26,6 @@ fun FrameLayout.slideDown(duration: Long = 300) {
         }
         .start()
 }
+
+fun Int.dpToPx(context: Context): Int =
+    (this * context.resources.displayMetrics.density).toInt()
