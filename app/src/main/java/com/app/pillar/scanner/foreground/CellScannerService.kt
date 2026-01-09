@@ -20,13 +20,13 @@ import com.app.pillar.domain.model.scan.CellScanResult
 import com.app.pillar.domain.model.scan.DeviceInfo
 import com.app.pillar.domain.model.scan.LocationInfo
 import com.app.pillar.domain.model.scan.NetworkInfo
+import com.app.pillar.domain.model.scan.TimedLocation
 import com.app.pillar.domain.repository.ConfigRepository
 import com.app.pillar.scanner.CellScanner
 import com.app.pillar.scanner.collector.BatteryInfoCollector
 import com.app.pillar.scanner.collector.DeviceInfoCollector
 import com.app.pillar.scanner.collector.NetworkInfoCollector
 import com.app.pillar.scanner.handler.SimScanHandler
-import com.google.android.gms.maps.model.LatLng
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -81,6 +81,9 @@ class CellScannerService : Service(), KoinComponent {
     private var scanJob: Job? = null
     private var locJob: Job? = null
 
+    private val locationBuffer = ArrayDeque<TimedLocation>(20)
+    private val locationLock = Any()
+
     override fun onCreate() {
         super.onCreate()
 
@@ -118,6 +121,15 @@ class CellScannerService : Service(), KoinComponent {
         }
 
         return START_STICKY
+    }
+
+    private fun resolveLocationForScan(scanTime: Long): Location? {
+        synchronized(locationLock) {
+            return locationBuffer
+                .filter { scanTime - it.receivedAt <= 3_000 } // freshness gate
+                .map { it.location }
+                .firstOrNull { it.accuracy <= 50f } // accuracy gate
+        }
     }
 
     @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
@@ -158,20 +170,29 @@ class CellScannerService : Service(), KoinComponent {
 
         // launch scanning + location flows
         scope.launch(SupervisorJob() + Dispatchers.IO) {
-            var latestLocation: Location? = null
-            var latestLatLng: LatLng? = null
-            var latestAccuracy: Float? = null
+//            var latestLocation: Location? = null
+//            var latestLatLng: LatLng? = null
+//            var latestAccuracy: Float? = null
 
             locJob = launch {
-                locationProvider.locationFlow(1000).collect { loc ->
-                    latestLocation = loc
-                    latestLatLng = LatLng(loc.latitude, loc.longitude)
-                    latestAccuracy = loc.accuracy
+//                locationProvider.locationFlow(1000).collect { loc ->
+//                    latestLocation = loc
+//                    latestLatLng = LatLng(loc.latitude, loc.longitude)
+//                    latestAccuracy = loc.accuracy
+//                }
+                locationProvider.locationFlow(2_000).collect { loc ->
+                    val now = System.currentTimeMillis()
+                    synchronized(locationLock) {
+                        locationBuffer.addLast(TimedLocation(loc, now))
+                        if (locationBuffer.size > 20) {
+                            locationBuffer.removeFirst()
+                        }
+                    }
                 }
             }
 
-            Log.i(packageName, "Start scanning latest location >>> $latestLocation")
-            Log.i(packageName, "Start scanning latest accuracy >>> $latestAccuracy")
+//            Log.i(packageName, "Start scanning latest location >>> $latestLocation")
+//            Log.i(packageName, "Start scanning latest accuracy >>> $latestAccuracy")
 
             scanJob = launch {
                 Log.i(packageName, "Start scanning scan job launch...")
@@ -200,13 +221,23 @@ class CellScannerService : Service(), KoinComponent {
                         signalLevel = null
                     )
 
+                    val scanTime = System.currentTimeMillis()
+                    val resolvedLoc = resolveLocationForScan(scanTime)
                     val locInfo = LocationInfo(
-                        latitude = latestLatLng?.latitude ?: latestLocation?.latitude,
-                        longitude = latestLatLng?.longitude ?: latestLocation?.longitude,
-                        speedMs = latestLocation?.speed?.toDouble(),
-                        altitudeM = latestLocation?.altitude,
-                        accuracyM = latestAccuracy?.toDouble(),
-                        isOutdoor = latestLocation?.let { loc -> loc.accuracy < 8 && loc.provider == LocationManager.GPS_PROVIDER }
+//                        latitude = latestLatLng?.latitude ?: latestLocation?.latitude,
+//                        longitude = latestLatLng?.longitude ?: latestLocation?.longitude,
+//                        speedMs = latestLocation?.speed?.toDouble(),
+//                        altitudeM = latestLocation?.altitude,
+//                        accuracyM = latestAccuracy?.toDouble(),
+//                        isOutdoor = latestLocation?.let { loc -> loc.accuracy < 8 && loc.provider == LocationManager.GPS_PROVIDER }
+                        latitude = resolvedLoc?.latitude,
+                        longitude = resolvedLoc?.longitude,
+                        speedMs = resolvedLoc?.speed?.toDouble(),
+                        altitudeM = resolvedLoc?.altitude,
+                        accuracyM = resolvedLoc?.accuracy?.toDouble(),
+                        isOutdoor = resolvedLoc?.let {
+                            it.provider == LocationManager.GPS_PROVIDER && it.accuracy < 10
+                        }
                     )
 
                     val result = CellScanResult(
