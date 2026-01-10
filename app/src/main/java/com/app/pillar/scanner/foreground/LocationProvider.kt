@@ -27,17 +27,21 @@ class LocationProvider(private val context: Context) {
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMs).build()
         val callback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
-                for (loc in result.locations) trySend(loc)
+                for (loc in result.locations) trySend(loc).isSuccess
             }
         }
         val thread = HandlerThread("LocationThread").apply { start() }
-//        client.requestLocationUpdates(request, callback, Looper.getMainLooper())
         client.requestLocationUpdates(
             request,
             callback,
             thread.looper
         )
-        awaitClose { client.removeLocationUpdates(callback) }
+        awaitClose {
+            try {
+                client.removeLocationUpdates(callback)
+            } catch (_: Exception) {}
+            thread.quitSafely()
+        }
     }
 
 }

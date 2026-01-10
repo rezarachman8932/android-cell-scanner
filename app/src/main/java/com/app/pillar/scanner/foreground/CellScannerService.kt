@@ -8,8 +8,8 @@ import android.content.Intent
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
+import android.os.DeadObjectException
 import android.os.IBinder
-import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
 import com.app.pillar.broadcast.ScanResultBroadcaster
@@ -31,13 +31,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
+import java.util.concurrent.Executors
 
 class CellScannerService : Service(), KoinComponent {
 
@@ -53,8 +53,6 @@ class CellScannerService : Service(), KoinComponent {
             }
         }
     }
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // Injected components
     private val cellScanner: CellScanner by inject()
@@ -84,23 +82,18 @@ class CellScannerService : Service(), KoinComponent {
     private val locationBuffer = ArrayDeque<TimedLocation>(20)
     private val locationLock = Any()
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scanDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+
     override fun onCreate() {
         super.onCreate()
 
         NotificationHelper.createChannel(this)
 
         uploadScheduler.setUploadListener(object : UploadScheduler.UploadListener {
-            override fun onProgress(file: File, progress: Int) {
-                Log.i(packageName, "Upload progress for ${file.name}: $progress%")
-            }
-
-            override fun onSuccess(file: File) {
-                Log.i(packageName, "Upload succeeded for ${file.name}")
-            }
-
-            override fun onFailure(file: File, reason: String?) {
-                Log.e(packageName, "Upload failed for ${file.name}: $reason")
-            }
+            override fun onProgress(file: File, progress: Int) {}
+            override fun onSuccess(file: File) {}
+            override fun onFailure(file: File, reason: String?) {}
         })
     }
 
@@ -112,7 +105,6 @@ class CellScannerService : Service(), KoinComponent {
                 if (!isRunning) {
                     if (intent.hasExtra(EXTRA_ROTATE_MS)) {
                         rotateMs = intent.getLongExtra(EXTRA_ROTATE_MS, rotateMs)
-                        Log.i(packageName, "Get rotate parameter >>> $rotateMs")
                     }
                     startSession()
                 }
@@ -138,9 +130,6 @@ class CellScannerService : Service(), KoinComponent {
         isRunning = true
         sessionId = System.currentTimeMillis().toString()
 
-        Log.i(packageName, "Start scanning session with sessionId >>> $sessionId")
-        Log.i(packageName, "Start scanning session with flag >>> $isRunning")
-
         // build new writer for this session
         csvWriterManager = CsvWriterManager(
             context = applicationContext,
@@ -159,27 +148,15 @@ class CellScannerService : Service(), KoinComponent {
             NotificationHelper.buildForegroundNotification(this, sessionId, true)
         )
 
-        Log.i(packageName, "Start scanning just created a notification...")
-
         val deviceInfo = deviceInfoCollector.collect()
         val batteryInfo = batteryInfoCollector.collect()
         val networkInfo = networkInfoCollector.collect()
 
         val isMultipleSim = try { configRepository.isSimModeMultiple() } catch (_: Exception) { false }
-        Log.i(packageName, "Start scanning multi-sim flag >>> $isMultipleSim")
 
         // launch scanning + location flows
-        scope.launch(SupervisorJob() + Dispatchers.IO) {
-//            var latestLocation: Location? = null
-//            var latestLatLng: LatLng? = null
-//            var latestAccuracy: Float? = null
-
+        scope.launch {
             locJob = launch {
-//                locationProvider.locationFlow(1000).collect { loc ->
-//                    latestLocation = loc
-//                    latestLatLng = LatLng(loc.latitude, loc.longitude)
-//                    latestAccuracy = loc.accuracy
-//                }
                 locationProvider.locationFlow(2_000).collect { loc ->
                     val now = System.currentTimeMillis()
                     synchronized(locationLock) {
@@ -191,88 +168,80 @@ class CellScannerService : Service(), KoinComponent {
                 }
             }
 
-//            Log.i(packageName, "Start scanning latest location >>> $latestLocation")
-//            Log.i(packageName, "Start scanning latest accuracy >>> $latestAccuracy")
-
-            scanJob = launch {
-                Log.i(packageName, "Start scanning scan job launch...")
+            scanJob = launch(scanDispatcher) {
                 cellScanner.scanFlow(1000).collect { towers ->
-                    val now = System.currentTimeMillis()
+                    try {
+                        val now = System.currentTimeMillis()
 
-                    Log.i(packageName, "Start scanning scan towers...")
+                        val battery = BatteryInfo(
+                            batteryPercent = batteryInfo.batteryPercent,
+                            batteryTemperature = batteryInfo.batteryTemperature,
+                            batteryHealth = batteryInfo.batteryHealth
+                        )
 
-                    val battery = BatteryInfo(
-                        batteryPercent = batteryInfo.batteryPercent,
-                        batteryTemperature = batteryInfo.batteryTemperature,
-                        batteryHealth = batteryInfo.batteryHealth
-                    )
+                        val device = DeviceInfo(
+                            deviceModel = deviceInfo.deviceModel ?: "-",
+                            deviceId = deviceInfo.deviceId ?: "-"
+                        )
 
-                    val device = DeviceInfo(
-                        deviceModel = deviceInfo.deviceModel ?: "-",
-                        deviceId = deviceInfo.deviceId ?: "-"
-                    )
+                        val network = NetworkInfo(
+                            mcc = null,
+                            mnc = null,
+                            operatorName = null,
+                            networkType = null,
+                            wifiConnected = networkInfo.wifiConnected,
+                            signalLevel = null
+                        )
 
-                    val network = NetworkInfo(
-                        mcc = null,
-                        mnc = null,
-                        operatorName = null,
-                        networkType = null,
-                        wifiConnected = networkInfo.wifiConnected,
-                        signalLevel = null
-                    )
+                        val resolvedLoc = resolveLocationForScan(now)
+                        val locInfo = LocationInfo(
+                            latitude = resolvedLoc?.latitude,
+                            longitude = resolvedLoc?.longitude,
+                            speedMs = resolvedLoc?.speed?.toDouble(),
+                            altitudeM = resolvedLoc?.altitude,
+                            accuracyM = resolvedLoc?.accuracy?.toDouble(),
+                            isOutdoor = resolvedLoc?.let {
+                                it.provider == LocationManager.GPS_PROVIDER && it.accuracy < 10
+                            }
+                        )
 
-                    val scanTime = System.currentTimeMillis()
-                    val resolvedLoc = resolveLocationForScan(scanTime)
-                    val locInfo = LocationInfo(
-//                        latitude = latestLatLng?.latitude ?: latestLocation?.latitude,
-//                        longitude = latestLatLng?.longitude ?: latestLocation?.longitude,
-//                        speedMs = latestLocation?.speed?.toDouble(),
-//                        altitudeM = latestLocation?.altitude,
-//                        accuracyM = latestAccuracy?.toDouble(),
-//                        isOutdoor = latestLocation?.let { loc -> loc.accuracy < 8 && loc.provider == LocationManager.GPS_PROVIDER }
-                        latitude = resolvedLoc?.latitude,
-                        longitude = resolvedLoc?.longitude,
-                        speedMs = resolvedLoc?.speed?.toDouble(),
-                        altitudeM = resolvedLoc?.altitude,
-                        accuracyM = resolvedLoc?.accuracy?.toDouble(),
-                        isOutdoor = resolvedLoc?.let {
-                            it.provider == LocationManager.GPS_PROVIDER && it.accuracy < 10
+                        val result = CellScanResult(
+                            timestampMillis = now,
+                            location = locInfo,
+                            app = AppMetrics(),
+                            network = network,
+                            cdma = CdmaInfo(),
+                            battery = battery,
+                            device = device
+                        )
+
+                        // Multi or single SIM handling via SimScanHandler
+                        val rowsToWrite: List<CellScanResult> = try {
+                            simScanHandler.handleScan(isMultipleSim, result)
+                        } catch (t: Throwable) {
+                            listOf(result)
                         }
-                    )
 
-                    val result = CellScanResult(
-                        timestampMillis = now,
-                        location = locInfo,
-                        app = AppMetrics(),
-                        network = network,
-                        cdma = CdmaInfo(),
-                        battery = battery,
-                        device = device
-                    )
+                        // Write each resulting row to CSV & update in-memory cache
+                        rowsToWrite.forEach { row ->
+                            csvWriterManager?.writeRecord(row)
 
-                    // Multi or single SIM handling via SimScanHandler
-                    val rowsToWrite: List<CellScanResult> = try {
-                        simScanHandler.handleScan(isMultipleSim, result)
+                            synchronized(_lastTowers) {
+                                _lastTowers.add(0, row)
+                                if (_lastTowers.size > 1000) _lastTowers.removeAt(_lastTowers.size - 1)
+                            }
+
+                            ScanResultBroadcaster.emit(row)
+                        }
+                    } catch (e: SecurityException) {
+                        e.printStackTrace()
+                    } catch (e: DeadObjectException) {
+                        e.printStackTrace()
                     } catch (t: Throwable) {
-                        Log.e(packageName, "SimScanHandler failed: ${t.message}")
-                        listOf(result)
-                    }
-
-                    // Write each resulting row to CSV & update in-memory cache
-                    rowsToWrite.forEach { row ->
-                        csvWriterManager?.writeRecord(row)
-
-                        synchronized(_lastTowers) {
-                            _lastTowers.add(0, row)
-                            if (_lastTowers.size > 1000) _lastTowers.removeAt(_lastTowers.size - 1)
-                        }
-
-                        ScanResultBroadcaster.emit(row)
+                        t.printStackTrace()
                     }
                 }
             }
-
-            locJob?.let { lj -> scanJob?.let { sj -> joinAll(lj, sj) } }
         }
     }
 
@@ -282,8 +251,8 @@ class CellScannerService : Service(), KoinComponent {
 
         scope.launch {
             try {
-                scanJob?.cancelAndJoin()
-                locJob?.cancelAndJoin()
+                scanJob?.cancel()
+                locJob?.cancel()
 
                 // finalize CSV and schedule upload
                 val closedFile: File? = csvWriterManager?.closeAndReturnCurrent()
@@ -307,6 +276,7 @@ class CellScannerService : Service(), KoinComponent {
         try {
             csvWriterManager?.shutdown()
             uploadScheduler.cancelUploadsForSession(sessionId)
+            scanDispatcher.close()
         } catch (_: Exception) {}
         scope.cancel()
     }
