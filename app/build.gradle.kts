@@ -62,6 +62,8 @@ dependencies {
 
     implementation("com.google.android.material:material:1.13.0")
 
+    implementation("com.google.maps.android:android-maps-utils:3.8.2")
+
     // SwipeRefreshLayout
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
 

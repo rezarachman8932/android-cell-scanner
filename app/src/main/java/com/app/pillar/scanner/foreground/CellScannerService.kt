@@ -38,6 +38,8 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
 import java.util.concurrent.Executors
+import com.google.maps.android.SphericalUtil
+import com.google.android.gms.maps.model.LatLng
 
 class CellScannerService : Service(), KoinComponent {
 
@@ -85,6 +87,9 @@ class CellScannerService : Service(), KoinComponent {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val scanDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
 
+    private var lastGoodLocation: Location? = null
+    private var lastLocationTime: Long = 0L
+
     override fun onCreate() {
         super.onCreate()
 
@@ -122,6 +127,31 @@ class CellScannerService : Service(), KoinComponent {
                 .map { it.location }
                 .firstOrNull { it.accuracy <= 50f } // accuracy gate
         }
+    }
+
+    private fun predictLocation(now: Long): Location? {
+        val last = lastGoodLocation ?: return null
+        val dtSec = (now - lastLocationTime) / 1000.0
+        if (dtSec <= 0) return last
+
+        val speed = last.speed
+        if (speed <= 0f || !last.hasBearing()) return last
+
+        val distance = speed * dtSec
+        val result = Location(last)
+
+        SphericalUtil.computeOffset(
+            LatLng(last.latitude, last.longitude),
+            distance,
+            last.bearing.toDouble()
+        ).also {
+            result.latitude = it.latitude
+            result.longitude = it.longitude
+        }
+
+        result.accuracy = last.accuracy + (dtSec * 2).toFloat() // drift growth
+
+        return result
     }
 
     @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
@@ -165,6 +195,10 @@ class CellScannerService : Service(), KoinComponent {
                             locationBuffer.removeFirst()
                         }
                     }
+                    if (loc.accuracy <= 50f) {
+                        lastGoodLocation = loc
+                        lastLocationTime = now
+                    }
                 }
             }
 
@@ -194,6 +228,7 @@ class CellScannerService : Service(), KoinComponent {
                         )
 
                         val resolvedLoc = resolveLocationForScan(now)
+                            ?: predictLocation(now)
                         val locInfo = LocationInfo(
                             latitude = resolvedLoc?.latitude,
                             longitude = resolvedLoc?.longitude,
