@@ -3,6 +3,7 @@ package com.app.pillar.scanner.foreground
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.lifecycle.Observer
 import androidx.work.BackoffPolicy
 import androidx.work.ExistingWorkPolicy
@@ -36,6 +37,8 @@ class UploadScheduler(private val context: Context) {
             "file_path" to file.absolutePath,
             "session_id" to sessionId
         )
+
+        Log.i(context.packageName, "UPLOAD SCHEDULE >>: ${file.path}")
 
         val wr = OneTimeWorkRequestBuilder<UploadWorker>()
             .setInputData(data)
@@ -86,8 +89,8 @@ class UploadScheduler(private val context: Context) {
         }
     }
 
-    fun cancelUploadsForSession(sessionId: String) {
-        WorkManager.getInstance(context).cancelAllWorkByTag(sessionId)
-    }
+//    fun cancelUploadsForSession(sessionId: String) {
+//        WorkManager.getInstance(context).cancelAllWorkByTag(sessionId)
+//    }
 
 }

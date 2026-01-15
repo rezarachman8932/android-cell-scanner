@@ -24,18 +24,29 @@ class LocationProvider(private val context: Context) {
      */
     @SuppressLint("MissingPermission")
     fun locationFlow(intervalMs: Long = 1000L): Flow<Location> = callbackFlow {
-        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMs).build()
+//        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMs).build()
+        val request = LocationRequest.Builder(
+            Priority.PRIORITY_HIGH_ACCURACY,
+            intervalMs
+        )
+            .setMinUpdateIntervalMillis(intervalMs / 2)
+            .setWaitForAccurateLocation(false)
+            .setMaxUpdateDelayMillis(intervalMs)
+            .build()
+
         val callback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
                 for (loc in result.locations) trySend(loc).isSuccess
             }
         }
+
         val thread = HandlerThread("LocationThread").apply { start() }
         client.requestLocationUpdates(
             request,
             callback,
             thread.looper
         )
+
         awaitClose {
             try {
                 client.removeLocationUpdates(callback)

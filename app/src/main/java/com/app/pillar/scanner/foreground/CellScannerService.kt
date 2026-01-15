@@ -10,6 +10,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.DeadObjectException
 import android.os.IBinder
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
 import com.app.pillar.broadcast.ScanResultBroadcaster
@@ -27,6 +28,8 @@ import com.app.pillar.scanner.collector.BatteryInfoCollector
 import com.app.pillar.scanner.collector.DeviceInfoCollector
 import com.app.pillar.scanner.collector.NetworkInfoCollector
 import com.app.pillar.scanner.handler.SimScanHandler
+import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.SphericalUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -38,8 +41,6 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
 import java.util.concurrent.Executors
-import com.google.maps.android.SphericalUtil
-import com.google.android.gms.maps.model.LatLng
 
 class CellScannerService : Service(), KoinComponent {
 
@@ -96,9 +97,15 @@ class CellScannerService : Service(), KoinComponent {
         NotificationHelper.createChannel(this)
 
         uploadScheduler.setUploadListener(object : UploadScheduler.UploadListener {
-            override fun onProgress(file: File, progress: Int) {}
-            override fun onSuccess(file: File) {}
-            override fun onFailure(file: File, reason: String?) {}
+            override fun onProgress(file: File, progress: Int) {
+                Log.i(packageName, " CELL_SCANNER_SERVICE ON PROGRESS >>> ${file.name}")
+            }
+            override fun onSuccess(file: File) {
+                Log.i(packageName, " CELL_SCANNER_SERVICE ON SUCCESS >>> ${file.name}")
+            }
+            override fun onFailure(file: File, reason: String?) {
+                Log.i(packageName, " CELL_SCANNER_SERVICE ON FAILURE >>> ${file.name}")
+            }
         })
     }
 
@@ -120,12 +127,36 @@ class CellScannerService : Service(), KoinComponent {
         return START_STICKY
     }
 
+//    private fun resolveLocationForScan(scanTime: Long): Location? {
+//        synchronized(locationLock) {
+//            return locationBuffer
+//                .filter { scanTime - it.receivedAt <= 3_000 } // freshness gate
+//                .map { it.location }
+//                .firstOrNull { it.accuracy <= 50f } // accuracy gate
+//        }
+//    }
+
     private fun resolveLocationForScan(scanTime: Long): Location? {
         synchronized(locationLock) {
-            return locationBuffer
-                .filter { scanTime - it.receivedAt <= 3_000 } // freshness gate
-                .map { it.location }
-                .firstOrNull { it.accuracy <= 50f } // accuracy gate
+            val fresh = locationBuffer
+                .lastOrNull {
+                    scanTime - it.receivedAt <= 3_000 && it.location.accuracy <= 50f
+                }
+                ?.location
+
+            if (fresh != null) {
+                lastGoodLocation = fresh
+                lastLocationTime = scanTime
+                return fresh
+            }
+
+            if (lastGoodLocation != null &&
+                scanTime - lastLocationTime <= 15_000
+            ) {
+                return lastGoodLocation
+            }
+
+            return null
         }
     }
 
@@ -160,19 +191,17 @@ class CellScannerService : Service(), KoinComponent {
         isRunning = true
         sessionId = System.currentTimeMillis().toString()
 
-        // build new writer for this session
+        // Build new writer for this session
         csvWriterManager = CsvWriterManager(
             context = applicationContext,
             sessionId = sessionId,
             rotateIntervalMs = rotateMs,
             configRepository = configRepository
         ).apply {
-            onFileClosed = { file ->
-                 uploadScheduler.scheduleUpload(sessionId, file)
-            }
+            onFileClosed = { file -> uploadScheduler.scheduleUpload(sessionId, file) }
         }
 
-        // start foreground notification
+        // Start foreground notification
         startForeground(
             NotificationHelper.NOTIFICATION_ID,
             NotificationHelper.buildForegroundNotification(this, sessionId, true)
@@ -184,7 +213,7 @@ class CellScannerService : Service(), KoinComponent {
 
         val isMultipleSim = try { configRepository.isSimModeMultiple() } catch (_: Exception) { false }
 
-        // launch scanning + location flows
+        // Launch scanning + location flows
         scope.launch {
             locJob = launch {
                 locationProvider.locationFlow(2_000).collect { loc ->
@@ -289,13 +318,12 @@ class CellScannerService : Service(), KoinComponent {
                 scanJob?.cancel()
                 locJob?.cancel()
 
-                // finalize CSV and schedule upload
+                // Finalize CSV and schedule upload
                 val closedFile: File? = csvWriterManager?.closeAndReturnCurrent()
                 if (closedFile != null) {
                     uploadScheduler.scheduleUpload(sessionId, closedFile)
                 }
 
-                uploadScheduler.cancelUploadsForSession(sessionId)
                 csvWriterManager?.shutdown()
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -310,7 +338,6 @@ class CellScannerService : Service(), KoinComponent {
         super.onDestroy()
         try {
             csvWriterManager?.shutdown()
-            uploadScheduler.cancelUploadsForSession(sessionId)
             scanDispatcher.close()
         } catch (_: Exception) {}
         scope.cancel()

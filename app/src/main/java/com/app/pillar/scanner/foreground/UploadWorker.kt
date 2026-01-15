@@ -80,7 +80,6 @@ class UploadWorker(
                         uploadedBytes += bytes
                         val progress = ((uploadedBytes * 100) / totalBytes).toInt().coerceIn(0, 100)
                         setProgress(Data.Builder().putInt("progress", progress).build())
-                        Log.i(applicationContext.packageName, "Uploading ${file.name}: $progress%")
                     }
                 }
 
@@ -104,7 +103,8 @@ class UploadWorker(
                         .putString("message", "FTP upload failed")
                         .build()
 
-                    return@coroutineScope Result.failure(failOutput)
+//                    return@coroutineScope Result.failure(failOutput)
+                    return@coroutineScope Result.retry()
                 }
             }
 
