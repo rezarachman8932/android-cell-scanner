@@ -95,15 +95,15 @@ class UploadWorker(
                     ftp.logout()
                     ftp.disconnect()
 
-                    // Report failure explicitly
-                    val failOutput = Data.Builder()
-                        .putString("session_id", sessionId)
-                        .putString("file_name", file.name)
-                        .putString("status", "failed")
-                        .putString("message", "FTP upload failed")
-                        .build()
-
+                    //TODO Enable this if don't want to retry upload (just throw the error)
+//                    val failOutput = Data.Builder()
+//                        .putString("session_id", sessionId)
+//                        .putString("file_name", file.name)
+//                        .putString("status", "failed")
+//                        .putString("message", "FTP upload failed")
+//                        .build()
 //                    return@coroutineScope Result.failure(failOutput)
+
                     return@coroutineScope Result.retry()
                 }
             }

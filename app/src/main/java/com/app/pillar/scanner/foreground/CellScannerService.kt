@@ -127,36 +127,23 @@ class CellScannerService : Service(), KoinComponent {
         return START_STICKY
     }
 
-//    private fun resolveLocationForScan(scanTime: Long): Location? {
-//        synchronized(locationLock) {
-//            return locationBuffer
-//                .filter { scanTime - it.receivedAt <= 3_000 } // freshness gate
-//                .map { it.location }
-//                .firstOrNull { it.accuracy <= 50f } // accuracy gate
-//        }
-//    }
-
     private fun resolveLocationForScan(scanTime: Long): Location? {
         synchronized(locationLock) {
-            val fresh = locationBuffer
-                .lastOrNull {
-                    scanTime - it.receivedAt <= 3_000 && it.location.accuracy <= 50f
-                }
-                ?.location
+            val recent = locationBuffer.lastOrNull {
+                scanTime - it.receivedAt <= 10_000
+            }?.location
 
-            if (fresh != null) {
-                lastGoodLocation = fresh
+            if (recent != null) {
+                lastGoodLocation = recent
                 lastLocationTime = scanTime
-                return fresh
+                return recent
             }
 
-            if (lastGoodLocation != null &&
-                scanTime - lastLocationTime <= 15_000
-            ) {
+            if (lastGoodLocation != null && scanTime - lastLocationTime <= 10_000) {
                 return lastGoodLocation
             }
 
-            return null
+            return locationBuffer.lastOrNull()?.location
         }
     }
 
@@ -180,7 +167,7 @@ class CellScannerService : Service(), KoinComponent {
             result.longitude = it.longitude
         }
 
-        result.accuracy = last.accuracy + (dtSec * 2).toFloat() // drift growth
+        result.accuracy = last.accuracy + (dtSec * 2).toFloat()
 
         return result
     }
@@ -216,14 +203,16 @@ class CellScannerService : Service(), KoinComponent {
         // Launch scanning + location flows
         scope.launch {
             locJob = launch {
-                locationProvider.locationFlow(2_000).collect { loc ->
+                locationProvider.locationFlow(1_000).collect { loc ->
                     val now = System.currentTimeMillis()
+
                     synchronized(locationLock) {
                         locationBuffer.addLast(TimedLocation(loc, now))
                         if (locationBuffer.size > 20) {
                             locationBuffer.removeFirst()
                         }
                     }
+
                     if (loc.accuracy <= 50f) {
                         lastGoodLocation = loc
                         lastLocationTime = now
@@ -256,8 +245,8 @@ class CellScannerService : Service(), KoinComponent {
                             signalLevel = null
                         )
 
-                        val resolvedLoc = resolveLocationForScan(now)
-                            ?: predictLocation(now)
+                        val resolvedLoc = resolveLocationForScan(now) ?: predictLocation(now)
+//                        val resolvedLoc = resolveLocationForScan(now)
                         val locInfo = LocationInfo(
                             latitude = resolvedLoc?.latitude,
                             longitude = resolvedLoc?.longitude,
@@ -282,7 +271,7 @@ class CellScannerService : Service(), KoinComponent {
                         // Multi or single SIM handling via SimScanHandler
                         val rowsToWrite: List<CellScanResult> = try {
                             simScanHandler.handleScan(isMultipleSim, result)
-                        } catch (t: Throwable) {
+                        } catch (_: Throwable) {
                             listOf(result)
                         }
 

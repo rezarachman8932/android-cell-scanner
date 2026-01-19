@@ -33,6 +33,7 @@ import com.app.pillar.ui.view.login.LoginViewModel
 import com.app.pillar.ui.view.session.SessionActivity
 import com.app.pillar.ui.view.setting.SettingViewModel
 import com.app.pillar.util.DataMapper
+import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -73,15 +74,35 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         loadScanTasks()
     }
 
+    @SuppressLint("RepeatOnLifecycleWrongUsage")
     override fun onStart() {
         super.onStart()
 
+//        lifecycleScope.launch {
+//            ScanResultBroadcaster.scanFlow.collect { latest ->
+//                bindCellScannedData(latest)
+//                checkForNotification(latest)
+//            }
+//        }
+
         lifecycleScope.launch {
-            ScanResultBroadcaster.scanFlow.collect { latest ->
-                bindCellScannedData(latest)
-                checkForNotification(latest)
+//            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // Real-time notifications
+                launch {
+                    ScanResultBroadcaster.scanFlow.collect { latest ->
+                        checkForNotification(latest)
+                    }
+                }
+                // Throttled UI updates
+                launch {
+                    ScanResultBroadcaster.scanFlow
+                        .sample(100)
+                        .collect { latest ->
+                            bindCellScannedData(latest)
+                        }
+                }
             }
-        }
+//        }
     }
 
     override fun onResume() {
@@ -319,7 +340,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             }
         }
 
-        if (SimInfoHelper.isLteDataNotCompletedYet(data)) {
+        if (!SimInfoHelper.isDataExistsAtLeastOne(data)) {
             return
         }
 

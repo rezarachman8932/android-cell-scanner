@@ -93,7 +93,9 @@ object CsvHelper {
     }
 
     fun isLongitudeLatitudeInvalid(latitude: Double?, longitude: Double?): Boolean {
-        return latitude == null || longitude == null || latitude == 0.0 || longitude == 0.0
+        if (latitude == null || longitude == null) return true
+        if (latitude == 0.0 && longitude == 0.0) return true
+        return false
     }
 
 }

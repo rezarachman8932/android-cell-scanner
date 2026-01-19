@@ -89,8 +89,4 @@ class UploadScheduler(private val context: Context) {
         }
     }
 
-//    fun cancelUploadsForSession(sessionId: String) {
-//        WorkManager.getInstance(context).cancelAllWorkByTag(sessionId)
-//    }
-
 }

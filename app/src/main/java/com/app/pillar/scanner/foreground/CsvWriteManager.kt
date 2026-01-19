@@ -44,6 +44,7 @@ class CsvWriterManager(
     private var currentFile: File? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var partIndex = 0
+    private val lastValidScanPerSlot = mutableMapOf<Int, CellScanResult>()
 
     var onFileClosed: ((File) -> Unit)? = null
 
@@ -55,17 +56,9 @@ class CsvWriterManager(
     @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
     @RequiresApi(Build.VERSION_CODES.O)
     fun writeRecord(r: CellScanResult) {
-        val mnc = r.network.mnc
-
-        if (mnc == null) {
-            return
-        }
+        val mnc = r.network.mnc ?: return
 
         if (!SimInfoHelper.isSelectedOperatorMatched(context, (mnc))) {
-            return
-        }
-
-        if (CsvHelper.isInvalidECI(r.lte.eci)) {
             return
         }
 
@@ -73,9 +66,27 @@ class CsvWriterManager(
             return
         }
 
+//        if (!r.network.networkType.equals("LTE")) {
+//            return
+//        }
+
+        var recordToWrite = r
+
+        if (CsvHelper.isInvalidECI(r.lte.eci)) {
+            val previous = lastValidScanPerSlot[mnc]
+
+            if (previous != null) {
+                recordToWrite = mergeWithPrevious(previous, r)
+            } else {
+//                return
+            }
+        } else {
+            lastValidScanPerSlot[mnc] = r
+        }
+
         lock.withLock {
             try {
-                val row = r.toCsvRow()
+                val row = recordToWrite.toCsvRow()
                 writer?.apply {
                     write(row.joinToString(","))
                     newLine()
@@ -310,5 +321,29 @@ class CsvWriterManager(
 
     private fun wcdmaLacOr(gsm: WcdmaInfo): Any? {
         return gsm.lac
+    }
+
+    private fun mergeWithPrevious(
+        previous: CellScanResult,
+        current: CellScanResult
+    ): CellScanResult {
+        return previous.copy(
+            timestampMillis = current.timestampMillis,
+
+            // Always take latest dynamic / volatile fields
+            location = current.location,
+            app = current.app,
+            battery = current.battery,
+            network = current.network, // update this if we want get real network info (LTE / GPS)
+
+            // Neighbor cells should be fresh
+            neighbors = current.neighbors,
+
+            // NR, GSM, WCDMA, CDMA can be taken from current
+            nr = current.nr,
+            gsm = current.gsm,
+            wcdma = current.wcdma,
+            cdma = current.cdma
+        )
     }
 }
