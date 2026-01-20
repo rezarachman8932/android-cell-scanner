@@ -130,7 +130,7 @@ class CellScannerService : Service(), KoinComponent {
     private fun resolveLocationForScan(scanTime: Long): Location? {
         synchronized(locationLock) {
             val recent = locationBuffer.lastOrNull {
-                scanTime - it.receivedAt <= 10_000
+                scanTime - it.receivedAt <= 3_000
             }?.location
 
             if (recent != null) {
@@ -246,7 +246,6 @@ class CellScannerService : Service(), KoinComponent {
                         )
 
                         val resolvedLoc = resolveLocationForScan(now) ?: predictLocation(now)
-//                        val resolvedLoc = resolveLocationForScan(now)
                         val locInfo = LocationInfo(
                             latitude = resolvedLoc?.latitude,
                             longitude = resolvedLoc?.longitude,

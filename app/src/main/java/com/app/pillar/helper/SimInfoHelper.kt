@@ -93,24 +93,14 @@ object SimInfoHelper {
         }
     }
 
-//    fun isLteDataNotCompletedYet(data: CellScanResult): Boolean {
-//        val cellId = DataMapper.generateCellId(data)
-//        val sectorId = DataMapper.generateSectorId(data)
-//        val eNodeB = DataMapper.generateENodeB(data)
-//        val tac = DataMapper.generateTac(data)
-//
-//        val notComplete = cellId == "-" || sectorId == "-" || eNodeB == "-" || tac == "-"
-//        return notComplete
-//    }
-
-    fun isDataExistsAtLeastOne(data: CellScanResult): Boolean {
+    fun isLteDataNotCompletedYet(data: CellScanResult): Boolean {
         val cellId = DataMapper.generateCellId(data)
         val sectorId = DataMapper.generateSectorId(data)
         val eNodeB = DataMapper.generateENodeB(data)
         val tac = DataMapper.generateTac(data)
 
-        val canShow = cellId != "-" || sectorId != "-" || eNodeB != "-" || tac != "-"
-        return canShow
+        val notComplete = cellId == "-" || sectorId == "-" || eNodeB == "-" || tac == "-"
+        return notComplete
     }
 
     fun areNetworkTypeAndMncMatched(data: CellScanResult, givenParams: ScanParam): Boolean {

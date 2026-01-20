@@ -78,31 +78,22 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     override fun onStart() {
         super.onStart()
 
-//        lifecycleScope.launch {
-//            ScanResultBroadcaster.scanFlow.collect { latest ->
-//                bindCellScannedData(latest)
-//                checkForNotification(latest)
-//            }
-//        }
-
         lifecycleScope.launch {
-//            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // Real-time notifications
-                launch {
-                    ScanResultBroadcaster.scanFlow.collect { latest ->
-                        checkForNotification(latest)
-                    }
-                }
-                // Throttled UI updates
-                launch {
-                    ScanResultBroadcaster.scanFlow
-                        .sample(100)
-                        .collect { latest ->
-                            bindCellScannedData(latest)
-                        }
+            // Real-time notifications
+            launch {
+                ScanResultBroadcaster.scanFlow.collect { latest ->
+                    checkForNotification(latest)
                 }
             }
-//        }
+            // Throttled UI updates
+            launch {
+                ScanResultBroadcaster.scanFlow
+                    .sample(100)
+                    .collect { latest ->
+                        bindCellScannedData(latest)
+                    }
+            }
+        }
     }
 
     override fun onResume() {
@@ -340,7 +331,7 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             }
         }
 
-        if (!SimInfoHelper.isDataExistsAtLeastOne(data)) {
+        if (SimInfoHelper.isLteDataNotCompletedYet(data)) {
             return
         }
 

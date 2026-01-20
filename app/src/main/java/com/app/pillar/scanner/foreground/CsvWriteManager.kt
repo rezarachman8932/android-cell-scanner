@@ -46,6 +46,8 @@ class CsvWriterManager(
     private var partIndex = 0
     private val lastValidScanPerSlot = mutableMapOf<Int, CellScanResult>()
 
+    private val pendingPerSecond = mutableMapOf<Int, MutableMap<Long, CellScanResult>>()
+
     var onFileClosed: ((File) -> Unit)? = null
 
     init {
@@ -66,78 +68,85 @@ class CsvWriterManager(
             return
         }
 
-//        if (!r.network.networkType.equals("LTE")) {
-//            return
-//        }
-
-        var recordToWrite = r
-
-        if (CsvHelper.isInvalidECI(r.lte.eci)) {
-            val previous = lastValidScanPerSlot[mnc]
-
-            if (previous != null) {
-                recordToWrite = mergeWithPrevious(previous, r)
-            } else {
-//                return
-            }
-        } else {
-            lastValidScanPerSlot[mnc] = r
-        }
+        val currentSecond = r.timestampMillis / 1000
 
         lock.withLock {
-            try {
-                val row = recordToWrite.toCsvRow()
-                writer?.apply {
-                    write(row.joinToString(","))
-                    newLine()
-                    flush()
+            val perMnc = pendingPerSecond.getOrPut(mnc) { mutableMapOf() }
+
+            // ---- FLUSH PREVIOUS SECONDS ----
+            val oldSeconds = perMnc.keys.filter { it < currentSecond }
+
+            for (sec in oldSeconds) {
+                val bestRecord = perMnc.remove(sec)
+                if (bestRecord != null) {
+                    writeRow(bestRecord)
                 }
-            } catch (t: Throwable) {
-                t.printStackTrace()
+            }
+
+            // ---- PREPARE CURRENT RECORD WITH ECI FALLBACK ----
+            val recordToConsider =
+                if (CsvHelper.isInvalidECI(r.lte.eci)) {
+                    lastValidScanPerSlot[mnc]?.let { mergeWithPrevious(it, r) } ?: r
+                } else {
+                    r
+                }
+
+            val existing = perMnc[currentSecond]
+
+            if (existing == null) {
+                perMnc[currentSecond] = recordToConsider
+            } else {
+                if (isMoreComplete(recordToConsider, existing)) {
+                    perMnc[currentSecond] = recordToConsider
+                }
+            }
+
+            if (!CsvHelper.isInvalidECI(recordToConsider.lte.eci)) {
+                lastValidScanPerSlot[mnc] = recordToConsider
             }
         }
     }
 
     fun rotateFile(): File? = lock.withLock {
         try {
+            flushPendingBeforeClose()
+
             val closed = currentFile
             writer?.flush()
             writer?.close()
             writer = null
             currentFile = null
 
-            // notify closed file if exist
             if (closed != null && closed.exists()) {
                 onFileClosed?.invoke(closed)
             }
 
-            // short pause to ensure filesystem flushed on some OEMs
             Thread.sleep(50)
-
-            // open a new one
             openNewFile()
 
             return closed
         } catch (t: Throwable) {
             t.printStackTrace()
-
-            // still try to open new writer
             openNewFile()
-
             return null
         }
     }
 
     fun closeAndReturnCurrent(): File? = lock.withLock {
         try {
+            flushPendingBeforeClose()
+
             writer?.flush()
             writer?.close()
+
             val closed = currentFile
             writer = null
             currentFile = null
+
             if (closed != null && closed.exists()) {
                 onFileClosed?.invoke(closed)
             }
+
             return closed
         } catch (t: Throwable) {
             t.printStackTrace()
@@ -146,14 +155,60 @@ class CsvWriterManager(
     }
 
     fun shutdown() {
+        lock.withLock {
+            flushPendingBeforeClose()
+        }
+
         scope.coroutineContext.cancel()
         closeAndReturnCurrent()
+    }
+
+    private fun isMoreComplete(a: CellScanResult, b: CellScanResult): Boolean {
+        fun score(r: CellScanResult): Int {
+            var s = 0
+
+            if (!CsvHelper.isInvalidECI(r.lte.eci)) s++
+            if (r.lte.pci != null) s++
+            if (r.lte.earfcn != null) s++
+            if (r.lte.enodeb != null) s++
+            if (r.lte.ecellid != null) s++
+
+            if (r.location.accuracyM != null) s++
+            if (r.network.networkType != null) s++
+
+            return s
+        }
+
+        return score(a) > score(b)
+    }
+
+    private fun writeRow(record: CellScanResult) {
+        try {
+            val row = record.toCsvRow()
+            writer?.apply {
+                write(row.joinToString(","))
+                newLine()
+                flush()
+            }
+        } catch (t: Throwable) {
+            t.printStackTrace()
+        }
+    }
+
+    private fun flushPendingBeforeClose() {
+        pendingPerSecond.forEach { (_, map) ->
+            map.values.forEach { writeRow(it) }
+        }
+        pendingPerSecond.clear()
     }
 
     private fun openNewFile() {
         lock.withLock {
             try {
-                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "scans").apply {
+                val dir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),
+                    "scans"
+                ).apply {
                     if (!exists()) mkdirs()
                 }
 
@@ -167,9 +222,9 @@ class CsvWriterManager(
 
                 currentFile = f
 
-                // write header on new file (quoted headers)
                 writer?.apply {
-                    val quotedHeaders = CsvHelper.getHeaders().joinToString(",") { "\"$it\"" }
+                    val quotedHeaders =
+                        CsvHelper.getHeaders().joinToString(",") { "\"$it\"" }
                     write(quotedHeaders)
                     newLine()
                     flush()
@@ -329,6 +384,14 @@ class CsvWriterManager(
     ): CellScanResult {
         return previous.copy(
             timestampMillis = current.timestampMillis,
+
+            lte = previous.lte.copy(
+                eci = current.lte.eci,
+                pci = current.lte.pci,
+                earfcn = current.lte.earfcn,
+                enodeb = current.lte.enodeb,
+                ecellid = current.lte.ecellid
+            ),
 
             // Always take latest dynamic / volatile fields
             location = current.location,
