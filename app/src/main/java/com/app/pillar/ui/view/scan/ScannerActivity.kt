@@ -33,7 +33,6 @@ import com.app.pillar.ui.view.login.LoginViewModel
 import com.app.pillar.ui.view.session.SessionActivity
 import com.app.pillar.ui.view.setting.SettingViewModel
 import com.app.pillar.util.DataMapper
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -79,19 +78,11 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
         super.onStart()
 
         lifecycleScope.launch {
-            // Real-time notifications
             launch {
                 ScanResultBroadcaster.scanFlow.collect { latest ->
+                    bindCellScannedData(latest)
                     checkForNotification(latest)
                 }
-            }
-            // Throttled UI updates
-            launch {
-                ScanResultBroadcaster.scanFlow
-                    .sample(100)
-                    .collect { latest ->
-                        bindCellScannedData(latest)
-                    }
             }
         }
     }
@@ -210,7 +201,9 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
             viewModel.stopScanning(this@ScannerActivity)
             viewModel.resetParameters()
 
-            clearDisplayInformation()
+            scanTaskParam = null
+
+            binding.root.post { clearDisplayInformation() }
 
             hideLoading()
 
@@ -355,17 +348,19 @@ class ScannerActivity : BaseActivity<ActivityScannerBinding>() {
     }
 
     private fun clearDisplayInformation() {
-        binding.textOperatorName1.text = "-"
-        binding.textCellId1.text = "-"
-        binding.textSectorId1.text = "-"
-        binding.textENodeB1.text = "-"
-        binding.textLacTac1.text = "-"
+        runOnUiThread {
+            binding.textOperatorName1.text = "-"
+            binding.textCellId1.text = "-"
+            binding.textSectorId1.text = "-"
+            binding.textENodeB1.text = "-"
+            binding.textLacTac1.text = "-"
 
-        binding.textOperatorName2.text = "-"
-        binding.textCellId2.text = "-"
-        binding.textSectorId2.text = "-"
-        binding.textENodeB2.text = "-"
-        binding.textLacTac2.text = "-"
+            binding.textOperatorName2.text = "-"
+            binding.textCellId2.text = "-"
+            binding.textSectorId2.text = "-"
+            binding.textENodeB2.text = "-"
+            binding.textLacTac2.text = "-"
+        }
     }
 
     private fun checkPermission() {
