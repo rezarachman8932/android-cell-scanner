@@ -1,127 +1,157 @@
 # 📡 Pillar Cell Scanner
 
-Pillar Cell Scanner is an Android application for scanning nearby cell towers, logging signal information, and uploading data to a remote server.  
-It leverages **TelephonyManager**, **Location APIs**, **Foreground Service**, **WorkManager**, and **Koin Dependency Injection**.
+Pillar Cell Scanner is an Android application for scanning nearby cell towers, collecting signal and device metadata, and uploading scan results to a remote backend.
+It is built with a **clean, layered architecture** using **Kotlin**, **Koin**, **Foreground Services**, and **WorkManager**.
 
 ---
 
 ## 🚀 Features
 
-- 📶 **Cell Tower Scanning** — Uses `TelephonyManager` to continuously capture tower info.
-- 🗺️ **Location Tracking** — Attaches GPS coordinates to each cell scan.
-- 🧾 **CSV Data Logging** — Efficiently stores scan results in rotating CSV files.
-- ☁️ **Background Uploads** — Uses `WorkManager` to upload CSV files to an FTP server.
-- 🔔 **Foreground Notifications** — Displays ongoing scanning status with a "Stop" action.
-- ⚙️ **Koin DI Integration** — Clean modular architecture for easy injection of dependencies.
+- 📶 **Cell Tower Scanning** — Collects LTE/NR/GSM/WCDMA cell info via `TelephonyManager`
+- 🗺️ **Location Awareness** — Attaches GPS data to scan results
+- 🧠 **Foreground Scanning Engine** — Long-running scans handled safely via foreground services
+- 📦 **Batching & Persistence** — Scan results are buffered and persisted before upload
+- ☁️ **Background Upload** — Reliable uploads using `WorkManager`
+- 🔔 **Foreground Notifications** — Required persistent notification with control actions
+- 🧩 **Clean Architecture + DI** — Clear separation of domain, data, and UI layers using Koin
 
 ---
 
-## 🧱 Architecture Overview
+## 🧱 Project Structure
 
 ```
 com.app.pillar
+├── broadcast
+│   └── (System & app broadcast receivers)
+│
+├── data
+│   ├── api
+│   │   └── (Remote API / FTP / HTTP definitions)
+│   ├── config
+│   │   └── (Runtime & environment configuration)
+│   ├── confirmation
+│   │   └── (Upload / scan confirmation logic)
+│   ├── repository
+│   │   └── (Data-layer repository implementations)
+│   └── scan_search
+│       └── (Search & filtering for scan results)
+│
 ├── di
 │   ├── AppModule.kt
 │   └── WorkerModule.kt
 │
+├── domain
+│   ├── model
+│   │   └── (Pure domain models)
+│   ├── repository
+│   │   └── (Repository interfaces)
+│   ├── service
+│   │   └── (Business services)
+│   └── usecase
+│       └── (Application use cases)
+│
+├── ext
+│   └── (Kotlin extension functions)
+│
+├── helper
+│   └── (Utility helpers & formatters)
+│
 ├── scanner
-│   ├── CellScanner.kt
-│   ├── CellScanResult.kt
-│   ├── DeviceInfoCollector.kt
-│   └── LocationProvider.kt
-│
-├── service
-│   └── CellScannerService.kt
-│
-├── worker
-│   └── UploadWorker.kt
-│
-├── manager
-│   ├── CsvWriterManager.kt
-│   └── UploadScheduler.kt
-│
-├── utils
-│   └── NotificationHelper.kt
+│   ├── collector
+│   │   └── (Cell, device & location collectors)
+│   ├── foreground
+│   │   └── (Foreground service orchestration)
+│   ├── handler
+│   │   └── (Scan event handlers & processors)
+│   └── CellScanner.kt
 │
 ├── ui
-│   ├── ScannerActivity.kt
-│   └── ScannerViewModel.kt
+│   ├── dialog
+│   ├── theme
+│   └── view
 │
-└── PillarApp.kt
+├── util
+│   └── (General utilities & constants)
+│
+├── PillarApplication.kt
+│
+└── AndroidManifest.xml
 ```
 
 ---
 
-## 🧩 Dependency Injection
+## 🧩 Architecture Overview
 
-All core components are wired using **Koin**.
+This project follows **Clean Architecture** principles:
+
+- **UI Layer** → `ui/`
+- **Domain Layer** → `domain/`
+- **Data Layer** → `data/`
+- **Framework / Platform** → `scanner/`, `broadcast/`, `di/`
+
+Each layer depends only on the layer below it.
+
+---
+
+## 🧠 Dependency Injection (Koin)
+
+All core dependencies are provided via Koin modules.
 
 ### Example: `AppModule.kt`
 ```kotlin
 val appModule = module {
+
     single {
-        val context = androidContext()
-        context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+        androidContext().getSystemService(
+            Context.TELEPHONY_SERVICE
+        ) as TelephonyManager
     }
 
-    single { CellScanner(androidContext()) }
-    single { LocationProvider(androidContext()) }
-    single { DeviceInfoCollector(androidContext()) }
-    single { UploadScheduler(androidContext()) }
-    factory { (sessionId: String) -> CsvWriterManager(androidContext(), sessionId) }
+    single { CellScanner(get(), get(), get()) }
+
+    single<ScanRepository> { ScanRepositoryImpl(get()) }
+
+    factory { StartScanUseCase(get()) }
 }
 ```
+
+### Worker Injection
+Workers are injected via `WorkerModule.kt` using `KoinWorkerFactory`.
 
 ---
 
-## 🛰️ Service Overview
+## 🛰️ Foreground Scanning
 
-### 🔹 `CellScannerService`
-Foreground service that:
-- Starts/stops scanning sessions.
-- Collects cell & location data.
-- Writes data to CSV.
-- Triggers upload jobs via `UploadScheduler`.
+The scanning process is managed by a foreground service that:
 
-#### Example: Start Service
-```kotlin
-val intent = Intent(context, CellScannerService::class.java).apply {
-    action = CellScannerService.ACTION_START
-    putExtra(CellScannerService.EXTRA_ROTATE_MS, 5 * 60 * 1000L)
-}
-ContextCompat.startForegroundService(context, intent)
-```
+- Starts and stops scan sessions
+- Collects cell, device, and location data
+- Emits scan events to handlers
+- Persists results for upload
 
-#### Stop Service
-```kotlin
-val stopIntent = Intent(context, CellScannerService::class.java).apply {
-    action = CellScannerService.ACTION_STOP
-}
-context.startService(stopIntent)
-```
+This ensures compliance with Android background execution limits.
 
 ---
 
-## ⚙️ WorkManager (Upload)
+## ⚙️ Background Uploads (WorkManager)
 
-Uploads completed CSV files via `UploadWorker`:
+Uploads are handled reliably using `WorkManager`:
+
+- Automatic retries with backoff
+- Survives app restarts
+- Network-aware constraints
 
 ```kotlin
-val work = OneTimeWorkRequestBuilder<UploadWorker>()
-    .setInputData(workDataOf(
-        "file_path" to filePath,
-        "session_id" to sessionId
-    ))
+val workRequest = OneTimeWorkRequestBuilder<UploadWorker>()
+    .setInputData(workDataOf("session_id" to sessionId))
     .build()
 
-WorkManager.getInstance(context).enqueue(work)
+WorkManager.getInstance(context).enqueue(workRequest)
 ```
 
 ---
 
-## 🧾 Permissions
-
-Make sure the following permissions are declared in `AndroidManifest.xml` and requested at runtime:
+## 🧾 Required Permissions
 
 ```xml
 <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -132,54 +162,43 @@ Make sure the following permissions are declared in `AndroidManifest.xml` and re
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 ```
 
+Runtime permission handling is required for **Location** and **Phone State**.
+
 ---
 
 ## 🏗️ Setup Instructions
 
-### 1️⃣ Clone the project
+### 1️⃣ Clone Repository
 ```bash
-git clone https://github.com/yourusername/network_scanner.git
-cd network_scanner
+git clone https://github.com/yourusername/pillar-cell-scanner.git
+cd pillar-cell-scanner
 ```
 
 ### 2️⃣ Open in Android Studio
-Make sure you’re using **Android Studio Giraffe** or later.
+Use **Android Studio Giraffe or newer**.
 
-### 3️⃣ Sync Gradle dependencies
-Android Studio will automatically sync dependencies on open.
-
-### 4️⃣ Configure FTP Credentials
-Edit `UploadWorker.kt`:
-```kotlin
-val ftpHost = "ftp.example.com"
-val ftpUser = "ftpuser"
-val ftpPass = "ftppass"
+### 3️⃣ Configure Upload Endpoint
+Update configuration under:
+```
+data/config/
 ```
 
-### 5️⃣ Build & Run
-Grant required permissions and press ▶️ to start.
-
----
-
-## 🧠 Technical Notes
-
-- CSV files rotate every X minutes (default: 5 min, adjustable via `EXTRA_ROTATE_MS`).
-- Uploads are retried automatically by `WorkManager` with exponential backoff.
-- Notifications persist while scanning to comply with Android background restrictions.
-- Supports Android 8.0 (API 26) and above.
+### 4️⃣ Build & Run
+Grant permissions and start scanning.
 
 ---
 
 ## 🧰 Tech Stack
 
-| Component | Library |
-|------------|----------|
-| Dependency Injection | [Koin](https://insert-koin.io/) |
-| Background Jobs | [WorkManager](https://developer.android.com/topic/libraries/architecture/workmanager) |
-| Coroutines | Kotlin Coroutines |
-| CSV Writing | Custom CSV Manager |
-| Notifications | Android NotificationCompat |
-| Networking | Apache Commons Net (FTPClient) |
+| Area | Technology |
+|------|-----------|
+| Language | Kotlin |
+| DI | Koin |
+| Background Jobs | WorkManager |
+| Concurrency | Kotlin Coroutines |
+| Architecture | Clean Architecture |
+| Services | Foreground Service |
+| Networking | FTP / HTTP (configurable) |
 
 ---
 
@@ -187,10 +206,10 @@ Grant required permissions and press ▶️ to start.
 
 **Reza Rachman**  
 📧 rezarachman8932@gmail.com  
-💼 [LinkedIn](https://www.linkedin.com/in/reza-rachman-12391537/)
+💼 LinkedIn: https://www.linkedin.com/in/reza-rachman-12391537/
 
 ---
 
 ## 🪪 License
 
-Pillar Technology License © 2025 Reza Rachman
+Pillar Technology License © 2026 Reza Rachman
