@@ -4,14 +4,15 @@ fun Any?.fmt(): String {
     return when (this) {
         null -> "-"
         // ----- INT -----
-        is Int -> if (this == Int.MAX_VALUE || this < 0) "-" else this.toString()
+        is Int -> if (this == Int.MAX_VALUE || this <= 0) "-" else this.toString()
         // ----- LONG -----
         is Long -> {
             when {
                 this == Long.MAX_VALUE -> "-"
                 this == Int.MAX_VALUE.toLong() -> "-"
-                this < 0 -> "-"
-                this == 8388607L -> "-"    // same sentinel
+                this <= 0 -> "-"
+                this == 65535L -> "-"
+                this == 8388607L -> "-"
                 this == 255L -> "-"
                 else -> this.toString()
             }
